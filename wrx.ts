@@ -39,10 +39,10 @@ export {
   RT_PATTERNS,
 } from './src/core/constants';
 export {
-  relationToRtwlQuads,
   renderLinkRelationsRtwlTurtle,
   collectTargetAttributes,
 } from './src/core/rtwl';
+export { relationToRtwlQuads } from './src/core/rtwl-quads';
 export { extractRDF, extractAllRDF, extractRDF as default, extractRDF as wrx } from './src/pipeline';
 export { collectLinkRelationsForUri, collectLinkRelationsForUri as extractLinkRelations } from './src/cli/link-relations';
 export { resolveProfileComposition } from './src/harvesters/profile-composition';

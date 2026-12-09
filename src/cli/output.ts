@@ -4,7 +4,7 @@ import { DataFactory, Parser, Writer } from 'n3';
 import jsonld from 'jsonld';
 import { logger } from '../core/logger';
 import { RTWL_NS } from '../core/constants';
-import { relationToRtwlQuads } from '../core/rtwl';
+import { relationToRtwlQuads } from '../core/rtwl-quads';
 
 import type { LinkRelationObservation } from '../core/types';
 import type { ExtractedRDF } from '../core/types';

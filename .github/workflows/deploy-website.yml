@@ -30,6 +30,9 @@ jobs:
         with:
           bun-version: latest
 
+      - name: Install Root Dependencies
+        run: bun install --frozen-lockfile
+
       - name: Install Website Dependencies
         working-directory: ./website
         run: bun install --frozen-lockfile

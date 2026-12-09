@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { Parser } from 'n3';
-import { relationToRtwlQuads, renderLinkRelationsRtwlTurtle } from './rtwl';
+import { renderLinkRelationsRtwlTurtle } from './rtwl';
+import { relationToRtwlQuads } from './rtwl-quads';
 import { RTWL_NS } from './constants';
 import type { LinkRelationObservation } from './types';
 
