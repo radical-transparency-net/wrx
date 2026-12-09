@@ -124,7 +124,7 @@ export default function PlaygroundSection() {
           <p style={{ color: 'var(--text-secondary)', fontSize: '0.96rem', lineHeight: 1.55 }}>
             Test any URI right away: cascade through RFC 8288/9264 linksets, resolve{' '}
             <code className="text-mono" style={{ color: 'var(--accent-cyan)' }}>RT-P02</code> profile
-            compositions, preview the exact CLI execution, and inspect the 60° Hex-Lace PROV-O Map.
+            compositions, preview the exact CLI execution, and inspect the PROV-O Map.
           </p>
         </div>
 

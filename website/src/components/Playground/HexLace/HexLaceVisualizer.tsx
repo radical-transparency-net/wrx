@@ -212,7 +212,7 @@ export default function HexLaceVisualizer({
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px', flexWrap: 'wrap' }}>
             <Hexagon size={15} color="var(--accent-cyan)" aria-hidden="true" />
             <span className="badge badge-cyan" style={{ fontSize: '0.68rem' }}>
-              60° Hex-Lace Cartography (PROV-O &amp; WebLinks)
+              PROV-O &amp; WebLinks Map
             </span>
             <span className="badge badge-violet tabular-nums" style={{ fontSize: '0.68rem' }}>
               {graph.stations.length} stations · {graph.threads.length} edges
@@ -291,7 +291,7 @@ export default function HexLaceVisualizer({
             onClick={handleDownloadSvg}
             className="btn-secondary"
             style={{ padding: '5px 10px', fontSize: '0.74rem' }}
-            aria-label="Download Hex-Lace SVG"
+            aria-label="Download PROV-O Map SVG"
           >
             <Download size={12} aria-hidden="true" />
             <span>SVG</span>
@@ -421,7 +421,7 @@ export default function HexLaceVisualizer({
         onMouseLeave={() => setIsDragging(false)}
         onWheel={handleWheel}
         role="region"
-        aria-label="Interactive 60-degree Hex-Lace PROV-O Map"
+        aria-label="Interactive PROV-O Map"
       >
         <svg
           ref={svgRef}
