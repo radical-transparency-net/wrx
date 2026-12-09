@@ -1,6 +1,7 @@
 import React from 'react';
-import { GitFork, Sun, Moon } from 'lucide-react';
+import { GitFork, Sun, Moon, ExternalLink } from 'lucide-react';
 import { useTheme } from '../services/theme';
+import { RT_SITE_URL, RT_SPEC_URL } from '../../../src/core/constants';
 
 export default function Navbar() {
   const { theme, toggleTheme } = useTheme();
@@ -23,11 +24,12 @@ export default function Navbar() {
           alignItems: 'center',
           justifyContent: 'space-between',
           height: '56px',
+          gap: '12px',
         }}
       >
         {/* Brand */}
         <a
-          href="#"
+          href="#playground"
           style={{
             display: 'flex',
             alignItems: 'center',
@@ -37,7 +39,6 @@ export default function Navbar() {
           }}
           aria-label="wrx home"
         >
-          {/* Minimalist Vector Brandmark */}
           <div
             style={{
               width: '26px',
@@ -83,8 +84,19 @@ export default function Navbar() {
           </span>
         </a>
 
-        {/* Navigation links */}
-        <nav aria-label="Main Navigation" style={{ display: 'flex', alignItems: 'center', gap: '22px' }}>
+        {/* Navigation links — Playground first */}
+        <nav aria-label="Main Navigation" style={{ display: 'flex', alignItems: 'center', gap: '18px', flexWrap: 'wrap' }}>
+          <a
+            href="#playground"
+            style={{
+              color: 'var(--text-primary)',
+              textDecoration: 'none',
+              fontSize: '0.85rem',
+              fontWeight: 600,
+            }}
+          >
+            Playground Studio
+          </a>
           <a
             href="#foundations"
             style={{
@@ -92,10 +104,7 @@ export default function Navbar() {
               textDecoration: 'none',
               fontSize: '0.85rem',
               fontWeight: 500,
-              transition: 'color 0.15s',
             }}
-            onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--text-primary)')}
-            onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--text-secondary)')}
           >
             Cascade Protocol
           </a>
@@ -106,32 +115,48 @@ export default function Navbar() {
               textDecoration: 'none',
               fontSize: '0.85rem',
               fontWeight: 500,
-              transition: 'color 0.15s',
             }}
-            onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--text-primary)')}
-            onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--text-secondary)')}
           >
-            CLI & SDK
+            CLI &amp; SDK
           </a>
           <a
-            href="#playground"
+            href={RT_SPEC_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{
+              color: 'var(--accent-cyan)',
+              textDecoration: 'none',
+              fontSize: '0.83rem',
+              fontWeight: 500,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '4px',
+            }}
+          >
+            <span>Linkset Spec</span>
+            <ExternalLink size={12} aria-hidden="true" />
+          </a>
+          <a
+            href={RT_SITE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
             style={{
               color: 'var(--text-secondary)',
               textDecoration: 'none',
-              fontSize: '0.85rem',
+              fontSize: '0.83rem',
               fontWeight: 500,
-              transition: 'color 0.15s',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '4px',
             }}
-            onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--text-primary)')}
-            onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--text-secondary)')}
           >
-            Playground Studio
+            <span>Radical Transparency</span>
+            <ExternalLink size={12} aria-hidden="true" />
           </a>
         </nav>
 
         {/* Action buttons & Theme Toggle */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          {/* Light / Dark Mode Switcher */}
           <button
             onClick={toggleTheme}
             className="btn-ghost"

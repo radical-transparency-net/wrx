@@ -1,25 +1,37 @@
 import React, { useState } from 'react';
 import PlaygroundBar from './PlaygroundBar';
 import MetricsBar from './MetricsBar';
+import CliPreview from './CliPreview';
 import TriplesTable from './TriplesTable';
 import ProvenanceTabs from './Provenance/ProvenanceTabs';
-import { executeWrxPlayground, type PlaygroundExecutionResult } from '../../services/wrx-client';
-import { Terminal, Database } from 'lucide-react';
+import {
+  executeWrxPlayground,
+  type LogEvent,
+  type PlaygroundExecutionResult,
+} from '../../services/wrx-client';
+import { RT_PATTERNS, RT_SITE_URL, RT_SPEC_URL } from '../../../../src/core/constants';
+import { Database, ExternalLink } from 'lucide-react';
 
 export default function PlaygroundSection() {
   const [uri, setUri] = useState('https://marineinfo.org/doc/person/38476');
   const [status, setStatus] = useState<'idle' | 'running' | 'success' | 'error'>('idle');
   const [errorMessage, setErrorMessage] = useState('');
   const [resultData, setResultData] = useState<PlaygroundExecutionResult | null>(null);
+  const [liveLogs, setLiveLogs] = useState<LogEvent[]>([]);
 
   const handleExtract = async () => {
     if (!uri.trim()) return;
 
     setStatus('running');
     setErrorMessage('');
+    setLiveLogs([]);
 
     try {
-      const data = await executeWrxPlayground(uri.trim());
+      const data = await executeWrxPlayground(uri.trim(), {
+        onLog: (ev) => {
+          setLiveLogs((prev) => [...prev, ev]);
+        },
+      });
       setResultData(data);
       setStatus('success');
     } catch (err: any) {
@@ -37,37 +49,82 @@ export default function PlaygroundSection() {
     setStatus('idle');
     setErrorMessage('');
     setResultData(null);
+    setLiveLogs([]);
   };
 
   return (
     <section
       id="playground"
       style={{
-        padding: '72px 0 96px',
-        borderTop: '1px solid var(--border-subtle)',
+        padding: '36px 0 64px',
       }}
       aria-labelledby="playground-title"
     >
       <div className="container">
-        {/* Section Header */}
-        <div style={{ textAlign: 'center', maxWidth: '750px', margin: '0 auto 40px' }}>
-          <span className="badge badge-cyan" style={{ marginBottom: '12px' }}>
-            Interactive Studio
-          </span>
-          <h2
-            id="playground-title"
+        {/* Compact Studio Header — Immediately Actionable Above the Fold */}
+        <div style={{ textAlign: 'center', maxWidth: '820px', margin: '0 auto 28px' }}>
+          <div
             style={{
-              fontSize: '2.2rem',
-              fontWeight: 800,
-              letterSpacing: '-0.03em',
-              marginBottom: '12px',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '8px',
+              flexWrap: 'wrap',
+              justifyContent: 'center',
+              padding: '4px 12px',
+              background: 'var(--bg-surface)',
+              borderRadius: 'var(--radius-xs)',
+              border: '1px solid var(--border-subtle)',
+              marginBottom: '14px',
+              fontSize: '0.73rem',
             }}
           >
-            Live Discovery Studio
-          </h2>
-          <p style={{ color: 'var(--text-secondary)', fontSize: '1.02rem', lineHeight: 1.6 }}>
-            Execute <code className="text-mono" style={{ color: 'var(--accent-cyan)' }}>wrx</code> in your browser.
-            Dereference any target URI to cascade through RFC 9264 linksets, extract RDF quads, and inspect complete W3C PROV-O lineages.
+            <a
+              href={RT_SITE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="badge badge-cyan"
+              style={{ textDecoration: 'none' }}
+            >
+              <span>Radical Transparency</span>
+              <ExternalLink size={10} aria-hidden="true" />
+            </a>
+            <a
+              href={RT_SPEC_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="badge badge-violet"
+              style={{ textDecoration: 'none' }}
+            >
+              <span>RT-P01 to RT-P10 Spec</span>
+              <ExternalLink size={10} aria-hidden="true" />
+            </a>
+            <a
+              href={RT_PATTERNS.MAPPING_RDF}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="badge badge-emerald"
+              style={{ textDecoration: 'none' }}
+            >
+              <span>rtwl: WebLink Triples</span>
+              <ExternalLink size={10} aria-hidden="true" />
+            </a>
+          </div>
+
+          <h1
+            id="playground-title"
+            className="headline-solid"
+            style={{
+              fontSize: 'clamp(1.75rem, 3.4vw, 2.5rem)',
+              lineHeight: 1.15,
+              marginBottom: '10px',
+            }}
+          >
+            wrx Linkset &amp; RDF Discovery Studio
+          </h1>
+          <p style={{ color: 'var(--text-secondary)', fontSize: '0.96rem', lineHeight: 1.55 }}>
+            Test any URI right away: cascade through RFC 8288/9264 linksets, resolve{' '}
+            <code className="text-mono" style={{ color: 'var(--accent-cyan)' }}>RT-P02</code> profile
+            compositions, preview the exact CLI execution, and inspect the 60° Hex-Lace PROV-O Map.
           </p>
         </div>
 
@@ -87,8 +144,20 @@ export default function PlaygroundSection() {
           matchedStage={resultData?.matchedStage}
           conceptualUri={resultData?.conceptualUri}
           tripleCount={resultData?.triples.length || 0}
+          linkCount={resultData?.linkRelations.length || 0}
+          profileCount={resultData?.profiles.all.length || 0}
           durationMs={resultData?.durationMs || 0}
           currentUri={uri}
+          liveLogs={liveLogs}
+        />
+
+        {/* Live CLI Mockup (shown while running, on success, and on CORS error) */}
+        <CliPreview
+          uri={uri}
+          status={status}
+          liveLogs={liveLogs}
+          resultData={resultData}
+          errorMessage={errorMessage}
         />
 
         {/* Results Area */}
@@ -111,12 +180,16 @@ export default function PlaygroundSection() {
               />
             </div>
 
-            {/* Provenance Inspector */}
+            {/* Lineage & PROV-O Map Inspector */}
             <ProvenanceTabs
               trace={resultData.trace}
               turtleProv={resultData.turtleProv}
+              rtwlTurtle={resultData.rtwlTurtle}
               jsonLdProv={resultData.jsonLdProv}
               graphData={resultData.graphData}
+              overview={resultData.overview}
+              linkRelations={resultData.linkRelations}
+              profiles={resultData.profiles}
               conceptualUri={resultData.conceptualUri}
               targetUri={uri}
               durationMs={resultData.durationMs}

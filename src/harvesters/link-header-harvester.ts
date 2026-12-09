@@ -1,13 +1,103 @@
-import type { ExtractedRDF, RDFFormat } from '../core/types';
-import type { HarvesterContext } from './types';
-import { RDF_ACCEPT, DEFAULT_USER_AGENT } from '../core/constants';
+import type { ExtractedRDF, LinkRelationOption } from '../core/types';
+import { addObservedLink, type HarvesterContext } from './types';
+import { RDF_ACCEPT, DEFAULT_USER_AGENT, RT_PATTERNS } from '../core/constants';
+import { logger } from '../core/logger';
 import { baseMime, isRDFMime, isLinksetMime } from '../core/utils';
 import { resolveRdfFormat } from '../core/mime';
-import { parseRfc8288LinkHeader, findLinkRelations, getSelfConceptualUri } from '../parsers/rfc8288-link';
-import { parseLinksetJson, parseLinksetText, filterLinksetForTarget } from '../parsers/rfc9264-linkset';
+import {
+  parseRfc8288LinkHeader,
+  findLinkRelations,
+  getSelfConceptualUri,
+  type ParsedWebLink,
+} from '../parsers/rfc8288-link';
+import {
+  parseLinksetJson,
+  parseLinksetText,
+  filterLinksetForTarget,
+  type LinksetEntry,
+} from '../parsers/rfc9264-linkset';
 
-const RFC8288_PLAN_URI = 'https://www.rfc-editor.org/rfc/rfc8288';
-const RFC9264_PLAN_URI = 'https://www.rfc-editor.org/rfc/rfc9264';
+const RFC8288_PLAN_URI = RT_PATTERNS.P01;
+const RFC9264_PLAN_URI = RT_PATTERNS.P03;
+const RT_P04_PLAN_URI = RT_PATTERNS.P04;
+const RT_P08_PLAN_URI = RT_PATTERNS.P08;
+
+const DEFAULT_MAX_LINKSET_DEPTH = 3;
+const DEFAULT_MAX_LINKSETS = 15;
+
+function buildLinkOptions(item: Record<string, unknown>): LinkRelationOption[] | undefined {
+  const skip = new Set(['uri', 'href', 'rel', 'anchor', 'title', 'hreflang', 'media']);
+  const opts: LinkRelationOption[] = [];
+  for (const [k, v] of Object.entries(item)) {
+    if (skip.has(k) || v === undefined || v === null) continue;
+    if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') {
+      const val = String(v).trim();
+      if (val) opts.push({ name: k, value: val });
+    }
+  }
+  return opts.length > 0 ? opts : undefined;
+}
+
+function recordParsedWebLinks(
+  links: ParsedWebLink[],
+  defaultAnchor: string,
+  originType: 'link-header' | 'linkset',
+  sourceUri: string,
+  ctx: HarvesterContext
+): void {
+  for (const link of links) {
+    const opts = buildLinkOptions(link);
+    for (const relToken of link.rel) {
+      addObservedLink(ctx, {
+        anchor: link.anchor || defaultAnchor,
+        rel: relToken,
+        href: link.uri,
+        title: link.title,
+        hreflang: typeof link.hreflang === 'string' ? link.hreflang : undefined,
+        media: typeof link.media === 'string' ? link.media : undefined,
+        options: opts,
+        style: 'declared',
+        origin: { type: originType, sourceUri },
+      });
+    }
+  }
+}
+
+function recordLinksetEntries(
+  entries: LinksetEntry[],
+  sourceUri: string,
+  ctx: HarvesterContext
+): void {
+  for (const entry of entries) {
+    const opts = buildLinkOptions(entry);
+    for (const relToken of entry.rel) {
+      addObservedLink(ctx, {
+        anchor: entry.anchor || sourceUri,
+        rel: relToken,
+        href: entry.href,
+        title: entry.title,
+        hreflang: typeof entry.hreflang === 'string' ? entry.hreflang : undefined,
+        media: typeof entry.media === 'string' ? entry.media : undefined,
+        options: opts,
+        style: 'declared',
+        origin: { type: 'linkset', sourceUri },
+      });
+    }
+  }
+}
+
+function looksLikeChildLinkset(entry: LinksetEntry): boolean {
+  if (!entry.rel.includes('item')) return false;
+  if (entry.type && (isLinksetMime(entry.type) || entry.type.includes('linkset'))) {
+    return true;
+  }
+  const lowerHref = entry.href.toLowerCase();
+  return (
+    lowerHref.endsWith('.ls.json') ||
+    lowerHref.endsWith('.linkset.json') ||
+    lowerHref.includes('linkset')
+  );
+}
 
 async function fetchMetadataTarget(
   targetUrl: string,
@@ -23,6 +113,7 @@ async function fetchMetadataTarget(
   ctx.visitedUrls.add(visitedKey);
 
   try {
+    logger.info({ url: targetUrl, source: sourceLabel, stage: 2 }, 'Stage 2: Fetching metadata target %s', targetUrl);
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), ctx.timeout);
     const acceptHeader = declaredType
@@ -55,7 +146,7 @@ async function fetchMetadataTarget(
 
       return {
         uri: ctx.targetUri,
-        url: targetUrl,
+        url: res.url || targetUrl,
         content: body,
         mime: finalFormat,
         format: finalFormat,
@@ -69,6 +160,254 @@ async function fetchMetadataTarget(
   return null;
 }
 
+/**
+ * Recursively harvests an RFC 9264 Linkset and any split child linksets
+ * linked via `rel="item"` according to **RT-P08 (Large Linkset Split-up)**:
+ * https://radical-transparency.net/spec-linkset-usage-patterns/#rt-p08
+ *
+ * Guarded by a shared `visitedUrls` set, `maxDepth` (default 3), and
+ * `maxLinksets` (default 15) to guarantee termination on cyclic linksets.
+ */
+export async function harvestLinksetRecursive(
+  linksetUrl: string,
+  ctx: HarvesterContext,
+  parentActId: string,
+  depth = 0,
+  state: { count: number; maxDepth: number; maxLinksets: number } = {
+    count: 0,
+    maxDepth: DEFAULT_MAX_LINKSET_DEPTH,
+    maxLinksets: DEFAULT_MAX_LINKSETS,
+  }
+): Promise<{ hits: ExtractedRDF[]; citeAsUris: string[] }> {
+  const hits: ExtractedRDF[] = [];
+  const citeAsUris: string[] = [];
+
+  if (depth > state.maxDepth || state.count >= state.maxLinksets) {
+    return { hits, citeAsUris };
+  }
+
+  const visitedKey = `${linksetUrl}#linkset`;
+  if (ctx.visitedUrls.has(visitedKey)) {
+    return { hits, citeAsUris };
+  }
+  ctx.visitedUrls.add(visitedKey);
+  state.count += 1;
+
+  const planUri = depth > 0 ? RT_P08_PLAN_URI : RFC9264_PLAN_URI;
+  const actLabel =
+    depth > 0
+      ? `RT-P08 Split Linkset Fragment (depth ${depth})`
+      : 'RFC 9264 Linkset Resolution';
+  const linksetActId = ctx.tracker.startActivity(actLabel, planUri);
+  ctx.tracker.recordUsage(linksetActId, linksetUrl);
+  ctx.tracker.recordInformedBy(linksetActId, parentActId);
+  if (linksetUrl !== ctx.targetUri) {
+    ctx.tracker.recordDerivation(linksetUrl, ctx.targetUri, linksetActId, planUri);
+  }
+
+  try {
+    logger.info({ url: linksetUrl, depth, stage: 2 }, 'Stage 2: Resolving RFC 9264 linkset %s', linksetUrl);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), ctx.timeout);
+    const res = await fetch(linksetUrl, {
+      headers: {
+        'Accept': 'application/linkset+json, application/linkset;q=0.9, text/plain;q=0.5',
+        'User-Agent': ctx.userAgent || DEFAULT_USER_AGENT,
+      },
+      signal: controller.signal,
+    });
+    clearTimeout(timer);
+
+    if (!res.ok) {
+      return { hits, citeAsUris };
+    }
+
+    const contentType = (res.headers.get('content-type') || '').toLowerCase();
+    const bodyText = await res.text();
+    const isLinkset =
+      contentType.includes('application/linkset') ||
+      contentType.includes('application/ld+json') ||
+      (bodyText.trim().startsWith('{') && bodyText.includes('linkset'));
+
+    if (!isLinkset) {
+      return { hits, citeAsUris };
+    }
+
+    const entries =
+      contentType.includes('application/linkset+json') ||
+      contentType.includes('application/ld+json') ||
+      bodyText.trim().startsWith('{')
+        ? parseLinksetJson(bodyText, linksetUrl)
+        : parseLinksetText(bodyText, linksetUrl);
+
+    const matched = filterLinksetForTarget(entries, ctx.targetUri, ctx.conceptualUri);
+    const activeEntries = matched.length > 0 ? matched : entries;
+
+    // Record all entries in exhaustive mode (to capture RT-P03/P04/P08 webmap topology),
+    // or matched + structural entries in single-hit mode.
+    if (ctx.all) {
+      recordLinksetEntries(entries, linksetUrl, ctx);
+    } else {
+      recordLinksetEntries(activeEntries, linksetUrl, ctx);
+      const structuralEntries = entries.filter(
+        (e) =>
+          (e.rel.includes('item') || e.rel.includes('collection')) &&
+          !activeEntries.includes(e)
+      );
+      if (structuralEntries.length > 0) {
+        recordLinksetEntries(structuralEntries, linksetUrl, ctx);
+      }
+    }
+
+    for (const item of activeEntries) {
+      if (item.rel.includes('cite-as') && !citeAsUris.includes(item.href)) {
+        citeAsUris.push(item.href);
+      }
+
+      if (looksLikeChildLinkset(item)) {
+        const childRes = await harvestLinksetRecursive(
+          item.href,
+          ctx,
+          linksetActId,
+          depth + 1,
+          state
+        );
+        hits.push(...childRes.hits);
+        for (const c of childRes.citeAsUris) {
+          if (!citeAsUris.includes(c)) citeAsUris.push(c);
+        }
+        continue;
+      }
+
+      if (
+        item.rel.includes('describedby') ||
+        item.rel.includes('alternate') ||
+        item.rel.includes('item')
+      ) {
+        const hit = await fetchMetadataTarget(
+          item.href,
+          ctx,
+          linksetActId,
+          planUri,
+          linksetUrl,
+          'linkset',
+          item.type
+        );
+        if (hit) hits.push(hit);
+      }
+    }
+  } catch {
+    // Linkset resolution failure handled gracefully
+  } finally {
+    ctx.tracker.endActivity(linksetActId);
+  }
+
+  return { hits, citeAsUris };
+}
+
+/**
+ * Dereferences `rel="cite-as"` persistent identifier URIs as a fallback
+ * according to **RT-P04 (No Landing Page Solution)**:
+ * https://radical-transparency.net/spec-linkset-usage-patterns/#rt-p04
+ *
+ * Negotiates RDF directly from the PID URI or inspects any `Link` headers
+ * (`describedby` / `linkset`) exposed by the PID resolver.
+ */
+export async function tryCiteAsFallback(
+  citeAsUris: string[],
+  ctx: HarvesterContext,
+  parentActId: string
+): Promise<ExtractedRDF[]> {
+  const hits: ExtractedRDF[] = [];
+  const uniquePids = Array.from(new Set(citeAsUris.map((u) => u.trim()).filter(Boolean)));
+  if (uniquePids.length === 0) return hits;
+
+  const citeActId = ctx.tracker.startActivity('RT-P04 Cite-As PID Fallback', RT_P04_PLAN_URI);
+  ctx.tracker.recordInformedBy(citeActId, parentActId);
+
+  try {
+    for (const pidUri of uniquePids) {
+      const visitedKey = `${pidUri}#citeas`;
+      if (ctx.visitedUrls.has(visitedKey)) continue;
+      ctx.visitedUrls.add(visitedKey);
+
+      ctx.tracker.recordUsage(citeActId, pidUri);
+      ctx.tracker.recordDerivation(pidUri, ctx.targetUri, citeActId, RT_P04_PLAN_URI);
+
+      try {
+        logger.info({ url: pidUri, pattern: 'RT-P04', stage: 2 }, 'Stage 2 (RT-P04): Dereferencing cite-as PID %s', pidUri);
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), ctx.timeout);
+        const res = await fetch(pidUri, {
+          headers: {
+            'Accept': `${RDF_ACCEPT}, text/html;q=0.8, */*;q=0.1`,
+            'User-Agent': ctx.userAgent || DEFAULT_USER_AGENT,
+          },
+          signal: controller.signal,
+        });
+        clearTimeout(timer);
+
+        if (res.url && res.url !== pidUri) {
+          addObservedLink(ctx, {
+            anchor: pidUri,
+            rel: 'redirect',
+            href: res.url,
+            style: 'transport',
+            origin: { type: 'transport', sourceUri: pidUri },
+          });
+        }
+
+        if (!res.ok) continue;
+
+        const mime = baseMime(res.headers.get('content-type') || '');
+        const linkHdr = res.headers.get('link');
+        const body = await res.text();
+        const format = resolveRdfFormat(mime, undefined, body);
+
+        if ((isRDFMime(mime) || format) && body.trim().length > 0) {
+          const finalFormat = format || mime;
+          ctx.tracker.recordOutput(`${ctx.targetUri}#metadata-citeas`, body, citeActId, RT_P04_PLAN_URI, pidUri);
+          hits.push({
+            uri: ctx.targetUri,
+            url: res.url || pidUri,
+            content: body,
+            mime: finalFormat,
+            format: finalFormat,
+            source: 'cite-as-pid',
+          });
+          if (!ctx.all) return hits;
+        }
+
+        if (linkHdr) {
+          const pidLinks = parseRfc8288LinkHeader(linkHdr, res.url || pidUri);
+          recordParsedWebLinks(pidLinks, res.url || pidUri, 'link-header', pidUri, ctx);
+          for (const d of findLinkRelations(pidLinks, 'describedby')) {
+            const metaHit = await fetchMetadataTarget(
+              d.uri,
+              ctx,
+              citeActId,
+              RT_P04_PLAN_URI,
+              pidUri,
+              'cite-as-pid',
+              d.type
+            );
+            if (metaHit) {
+              hits.push(metaHit);
+              if (!ctx.all) return hits;
+            }
+          }
+        }
+      } catch {
+        // Ignore single PID fetch error
+      }
+    }
+  } finally {
+    ctx.tracker.endActivity(citeActId);
+  }
+
+  return hits;
+}
+
 export async function harvestLinkHeaders(ctx: HarvesterContext): Promise<ExtractedRDF[]> {
   const hits: ExtractedRDF[] = [];
   const linkHeader = ctx.initialResponse?.headers.get('link');
@@ -78,12 +417,15 @@ export async function harvestLinkHeaders(ctx: HarvesterContext): Promise<Extract
 
   try {
     const parsedLinks = linkHeader ? parseRfc8288LinkHeader(linkHeader, ctx.targetUri) : [];
+    recordParsedWebLinks(parsedLinks, ctx.targetUri, 'link-header', ctx.targetUri, ctx);
 
     // 1. Check for rel="self" to update conceptual URI
     const selfUri = getSelfConceptualUri(parsedLinks, ctx.targetUri);
     if (selfUri) {
       ctx.conceptualUri = selfUri;
     }
+
+    const citeAsUris: string[] = findLinkRelations(parsedLinks, 'cite-as').map((l) => l.uri);
 
     // 2. Process rel="describedby" links and rel="profile" with RDF mime
     const describedByLinks = findLinkRelations(parsedLinks, 'describedby');
@@ -111,7 +453,7 @@ export async function harvestLinkHeaders(ctx: HarvesterContext): Promise<Extract
       }
     }
 
-    // 3. Process linkset candidates
+    // 3. Process linkset candidates (including RT-P08 recursive split linksets)
     const linksetCandidates = new Set<string>();
     const linksetLinks = findLinkRelations(parsedLinks, 'linkset');
     for (const link of linksetLinks) {
@@ -124,70 +466,31 @@ export async function harvestLinkHeaders(ctx: HarvesterContext): Promise<Extract
     }
 
     // Probing targetUri itself for linkset content negotiation (RFC 9264 §4.2 / §5)
-    // if no explicit linkset header or in exhaustive mode
     if (linksetCandidates.size === 0 || ctx.all) {
       linksetCandidates.add(ctx.targetUri);
     }
 
+    const linksetState = {
+      count: 0,
+      maxDepth: ctx.all ? DEFAULT_MAX_LINKSET_DEPTH : 2,
+      maxLinksets: DEFAULT_MAX_LINKSETS,
+    };
+
     for (const linksetUrl of linksetCandidates) {
-      const visitedKey = `${linksetUrl}#linkset`;
-      if (ctx.visitedUrls.has(visitedKey)) continue;
-      ctx.visitedUrls.add(visitedKey);
-
-      const linksetActId = ctx.tracker.startActivity('RFC 9264 Linkset Resolution', RFC9264_PLAN_URI);
-      ctx.tracker.recordUsage(linksetActId, linksetUrl);
-      ctx.tracker.recordInformedBy(linksetActId, actId);
-      ctx.tracker.recordDerivation(linksetUrl, ctx.targetUri, linksetActId, RFC9264_PLAN_URI);
-
-      try {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), ctx.timeout);
-        const res = await fetch(linksetUrl, {
-          headers: {
-            'Accept': 'application/linkset+json, application/linkset;q=0.9, text/plain;q=0.5',
-            'User-Agent': ctx.userAgent || DEFAULT_USER_AGENT,
-          },
-          signal: controller.signal,
-        });
-        clearTimeout(timer);
-
-        if (res.ok) {
-          const contentType = (res.headers.get('content-type') || '').toLowerCase();
-          const bodyText = await res.text();
-          const isLinkset =
-            contentType.includes('application/linkset') ||
-            contentType.includes('application/ld+json') ||
-            (bodyText.trim().startsWith('{') && bodyText.includes('linkset'));
-
-          if (isLinkset) {
-            let entries = contentType.includes('application/linkset+json') ||
-              contentType.includes('application/ld+json') ||
-              bodyText.trim().startsWith('{')
-              ? parseLinksetJson(bodyText, linksetUrl)
-              : parseLinksetText(bodyText, linksetUrl);
-
-            const matched = filterLinksetForTarget(entries, ctx.targetUri, ctx.conceptualUri);
-            for (const item of matched) {
-              if (item.rel.includes('describedby') || item.rel.includes('alternate') || item.rel.includes('item')) {
-                const hit = await fetchMetadataTarget(
-                  item.href,
-                  ctx,
-                  linksetActId,
-                  RFC9264_PLAN_URI,
-                  linksetUrl,
-                  'linkset',
-                  item.type
-                );
-                if (hit) hits.push(hit);
-              }
-            }
-          }
-        }
-      } catch {
-        // Linkset resolution failure handled gracefully
-      } finally {
-        ctx.tracker.endActivity(linksetActId);
+      const res = await harvestLinksetRecursive(linksetUrl, ctx, actId, 0, linksetState);
+      hits.push(...res.hits);
+      for (const c of res.citeAsUris) {
+        if (!citeAsUris.includes(c)) citeAsUris.push(c);
       }
+      if (hits.length > 0 && !ctx.all) {
+        return hits;
+      }
+    }
+
+    // 4. RT-P04 cite-as PID fallback when no RDF was resolved yet (or in exhaustive mode)
+    if ((hits.length === 0 || ctx.all) && citeAsUris.length > 0) {
+      const citeHits = await tryCiteAsFallback(citeAsUris, ctx, actId);
+      hits.push(...citeHits);
     }
   } finally {
     ctx.tracker.endActivity(actId);

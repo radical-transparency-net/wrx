@@ -41,6 +41,16 @@ describe('RFC 8288 Link Header Parser', () => {
     expect(describedbyLinks[1].uri).toBe('https://example.org/link2');
   });
 
+  test('preserves exact casing for extension relation URIs (e.g. http://schema.org/hasPart)', () => {
+    const header =
+      '<https://example.org/profiles/base>; rel="http://schema.org/hasPart", <http://www.w3.org/ns/dx/prof/Profile>; rel="type"';
+    const links = parseRfc8288LinkHeader(header);
+    expect(links).toHaveLength(2);
+    expect(links[0].rel).toEqual(['http://schema.org/hasPart']);
+    expect(findLinkRelations(links, 'http://schema.org/hasPart')).toHaveLength(1);
+    expect(links[1].rel).toEqual(['type']);
+  });
+
   test('handles null, empty, or undefined header values cleanly', () => {
     expect(parseRfc8288LinkHeader(null)).toEqual([]);
     expect(parseRfc8288LinkHeader('')).toEqual([]);

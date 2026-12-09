@@ -3,6 +3,8 @@ import { extname, isAbsolute, resolve } from 'node:path';
 import { DataFactory, Parser, Writer } from 'n3';
 import jsonld from 'jsonld';
 import { logger } from '../core/logger';
+import { RTWL_NS } from '../core/constants';
+import { relationToRtwlQuads } from '../core/rtwl';
 
 import type { LinkRelationObservation } from '../core/types';
 import type { ExtractedRDF } from '../core/types';
@@ -117,57 +119,6 @@ function parseRdfText(content: string, mime: string, baseIRI?: string): Promise<
   });
 }
 
-function relationToQuads(relation: LinkRelationObservation): ReturnType<typeof DataFactory.quad>[] {
-  const rdfType = DataFactory.namedNode('http://www.w3.org/1999/02/22-rdf-syntax-ns#type');
-  const rs = 'http://www.openarchives.org/rs/terms/';
-  const anchorNode = DataFactory.namedNode(relation.anchor ?? relation.href);
-  const linkNode = DataFactory.blankNode();
-  const quads: ReturnType<typeof DataFactory.quad>[] = [
-    DataFactory.quad(anchorNode, DataFactory.namedNode(`${rs}ln`), linkNode),
-    DataFactory.quad(linkNode, rdfType, DataFactory.namedNode(`${rs}ln`)),
-    DataFactory.quad(
-      linkNode,
-      DataFactory.namedNode(`${rs}rel`),
-      /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(relation.rel)
-        ? DataFactory.namedNode(relation.rel)
-        : DataFactory.literal(relation.rel)
-    ),
-    DataFactory.quad(linkNode, DataFactory.namedNode(`${rs}href`), DataFactory.namedNode(relation.href)),
-  ];
-
-  if (relation.title) {
-    quads.push(DataFactory.quad(linkNode, DataFactory.namedNode(`${rs}title`), DataFactory.literal(relation.title)));
-  }
-  if (relation.hreflang) {
-    quads.push(DataFactory.quad(linkNode, DataFactory.namedNode(`${rs}hreflang`), DataFactory.literal(relation.hreflang)));
-  }
-  if (relation.media) {
-    quads.push(DataFactory.quad(linkNode, DataFactory.namedNode(`${rs}media`), DataFactory.literal(relation.media)));
-  }
-
-  for (const option of relation.options ?? []) {
-    const optName = (option.name ?? '').trim();
-    const optVal = (option.value ?? '').trim();
-    if (!optName) continue;
-
-    if (optName.toLowerCase() === 'type') {
-      quads.push(DataFactory.quad(linkNode, DataFactory.namedNode(`${rs}type`), DataFactory.literal(optVal)));
-    } else if (optName.toLowerCase() === 'profile') {
-      quads.push(
-        DataFactory.quad(
-          linkNode,
-          DataFactory.namedNode(`${rs}profile`),
-          /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(optVal) ? DataFactory.namedNode(optVal) : DataFactory.literal(optVal)
-        )
-      );
-    } else {
-      quads.push(DataFactory.quad(linkNode, DataFactory.namedNode(`${rs}${optName}`), DataFactory.literal(optVal)));
-    }
-  }
-
-  return quads;
-}
-
 async function mergeRdfDocuments(
   documents: ExtractedRDF[],
   relations: LinkRelationObservation[]
@@ -190,7 +141,7 @@ async function mergeRdfDocuments(
   }
 
   for (const relation of relations) {
-    for (const quad of relationToQuads(relation)) {
+    for (const quad of relationToRtwlQuads(relation)) {
       const key = JSON.stringify(quad);
       if (seen.has(key)) continue;
       seen.add(key);
@@ -203,7 +154,7 @@ async function mergeRdfDocuments(
 
 const DEFAULT_PREFIXES: Record<string, string> = {
   prov: 'http://www.w3.org/ns/prov#',
-  rs: 'http://www.openarchives.org/rs/terms/',
+  rtwl: RTWL_NS,
 };
 
 async function serializeMergedQuads(

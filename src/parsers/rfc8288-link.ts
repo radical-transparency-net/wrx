@@ -83,6 +83,15 @@ function parseParameters(paramString: string): Record<string, string> {
   return params;
 }
 
+function normalizeRelToken(token: string): string {
+  const trimmed = token.trim();
+  // Preserve exact casing for extension relation IRIs (e.g. http://schema.org/hasPart)
+  if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed)) {
+    return trimmed;
+  }
+  return trimmed.toLowerCase();
+}
+
 /**
  * Parses an HTTP Link header (RFC 8288) into structured link objects.
  */
@@ -107,9 +116,8 @@ export function parseRfc8288LinkHeader(
     const params = parseParameters(paramStr);
 
     const relTokens = (params.rel || '')
-      .toLowerCase()
       .split(/\s+/)
-      .map((r) => r.trim())
+      .map(normalizeRelToken)
       .filter(Boolean);
 
     const link: ParsedWebLink = {
@@ -137,11 +145,13 @@ export function parseRfc8288LinkHeader(
 }
 
 /**
- * Returns all links that have the specified relation token.
+ * Returns all links that have the specified relation token or extension relation URI.
  */
 export function findLinkRelations(links: ParsedWebLink[], rel: string): ParsedWebLink[] {
-  const targetRel = rel.toLowerCase().trim();
-  return links.filter((link) => link.rel.includes(targetRel));
+  const target = normalizeRelToken(rel);
+  return links.filter((link) =>
+    link.rel.some((r) => r === target || r.toLowerCase() === target.toLowerCase())
+  );
 }
 
 /**

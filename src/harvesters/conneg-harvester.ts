@@ -1,13 +1,14 @@
 import type { ExtractedRDF } from '../core/types';
-import type { HarvesterContext } from './types';
-import { RDF_ACCEPT, RDF_MIMES, DEFAULT_USER_AGENT } from '../core/constants';
+import { addObservedLink, type HarvesterContext } from './types';
+import { RDF_ACCEPT, RDF_MIMES, DEFAULT_USER_AGENT, RT_PATTERNS } from '../core/constants';
+import { logger } from '../core/logger';
 import { baseMime, isRDFMime } from '../core/utils';
 
-const CONNEG_PLAN_URI = 'https://www.rfc-editor.org/rfc/rfc9110#section-12';
+const CONNEG_PLAN_URI = RT_PATTERNS.P03;
 
 export async function harvestConneg(ctx: HarvesterContext): Promise<ExtractedRDF[]> {
   const hits: ExtractedRDF[] = [];
-  const actId = ctx.tracker.startActivity('Direct Content Negotiation', CONNEG_PLAN_URI);
+  const actId = ctx.tracker.startActivity('Direct Content Negotiation (RT-P03)', CONNEG_PLAN_URI);
   ctx.tracker.recordUsage(actId, ctx.targetUri);
 
   try {
@@ -15,6 +16,7 @@ export async function harvestConneg(ctx: HarvesterContext): Promise<ExtractedRDF
       const seenMimes = new Set<string>();
       for (const mime of RDF_MIMES) {
         try {
+          logger.info({ uri: ctx.targetUri, mime, stage: 1 }, 'Stage 1: Fetching %s (Accept: %s)', ctx.targetUri, mime);
           const controller = new AbortController();
           const timer = setTimeout(() => controller.abort(), ctx.timeout);
           const res = await fetch(ctx.targetUri, {
@@ -26,6 +28,16 @@ export async function harvestConneg(ctx: HarvesterContext): Promise<ExtractedRDF
           });
           clearTimeout(timer);
 
+          if (res.url && res.url !== ctx.targetUri) {
+            addObservedLink(ctx, {
+              anchor: ctx.targetUri,
+              rel: 'redirect',
+              href: res.url,
+              style: 'transport',
+              origin: { type: 'transport', sourceUri: ctx.targetUri },
+            });
+          }
+
           if (res.ok) {
             const resCt = baseMime(res.headers.get('content-type') || '');
             const body = await res.text();
@@ -36,11 +48,12 @@ export async function harvestConneg(ctx: HarvesterContext): Promise<ExtractedRDF
             }
             if (isRDFMime(resCt) && body.trim().length > 0 && !seenMimes.has(resCt)) {
               seenMimes.add(resCt);
+              logger.info({ uri: ctx.targetUri, mime: resCt, chars: body.length, stage: 1 }, 'Stage 1: Retrieved %s (%d chars)', resCt, body.length);
               const outputUri = `${ctx.targetUri}#metadata-${resCt}`;
               ctx.tracker.recordOutput(outputUri, body, actId, CONNEG_PLAN_URI, ctx.targetUri);
               hits.push({
                 uri: ctx.targetUri,
-                url: ctx.targetUri,
+                url: res.url || ctx.targetUri,
                 content: body,
                 mime: resCt,
                 format: resCt,
@@ -55,6 +68,7 @@ export async function harvestConneg(ctx: HarvesterContext): Promise<ExtractedRDF
     } else {
       let res = ctx.initialResponse;
       if (!res) {
+        logger.info({ uri: ctx.targetUri, accept: RDF_ACCEPT, stage: 1 }, 'Stage 1: Fetching %s (Accept: RDF)', ctx.targetUri);
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), ctx.timeout);
         res = await fetch(ctx.targetUri, {
@@ -66,6 +80,16 @@ export async function harvestConneg(ctx: HarvesterContext): Promise<ExtractedRDF
         });
         clearTimeout(timer);
         ctx.initialResponse = res;
+      }
+
+      if (res.url && res.url !== ctx.targetUri) {
+        addObservedLink(ctx, {
+          anchor: ctx.targetUri,
+          rel: 'redirect',
+          href: res.url,
+          style: 'transport',
+          origin: { type: 'transport', sourceUri: ctx.targetUri },
+        });
       }
 
       const contentType = res.headers.get('content-type') || '';
@@ -81,7 +105,7 @@ export async function harvestConneg(ctx: HarvesterContext): Promise<ExtractedRDF
 
         hits.push({
           uri: ctx.targetUri,
-          url: ctx.targetUri,
+          url: res.url || ctx.targetUri,
           content: bodyText,
           mime,
           format: mime,

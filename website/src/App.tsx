@@ -1,9 +1,8 @@
 import React from 'react';
 import Navbar from './components/Navbar';
-import Hero from './components/Hero';
+import PlaygroundSection from './components/Playground/PlaygroundSection';
 import Concepts from './components/Concepts';
 import UsageGuides from './components/UsageGuides';
-import PlaygroundSection from './components/Playground/PlaygroundSection';
 import Footer from './components/Footer';
 
 export default function App() {
@@ -14,10 +13,9 @@ export default function App() {
       </a>
       <Navbar />
       <main id="main-content" style={{ flex: 1 }}>
-        <Hero />
+        <PlaygroundSection />
         <Concepts />
         <UsageGuides />
-        <PlaygroundSection />
       </main>
       <Footer />
     </div>

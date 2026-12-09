@@ -49,11 +49,13 @@ describe('Sitemap XML Parser', () => {
     expect(res.matchedUrls[0].links[0].href).toBe('https://example.org/test.ttl');
   });
 
-  test('detects <sitemapindex> and extracts sub-sitemap URLs', () => {
+  test('detects <sitemapindex>, extracts sub-sitemap URLs, and parses <rs:ln> links (RT-P07)', () => {
     const xml = `
-      <sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+      <sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+                    xmlns:rs="http://www.openarchives.org/rs/terms/">
         <sitemap>
           <loc>https://example.org/sub-sitemap-1.xml</loc>
+          <rs:ln rel="api-catalog" href="/.well-known/api-catalog" type="application/linkset+json" />
         </sitemap>
         <sitemap>
           <loc>/sub-sitemap-2.xml</loc>
@@ -66,6 +68,12 @@ describe('Sitemap XML Parser', () => {
       'https://example.org/sub-sitemap-1.xml',
       'https://example.org/sub-sitemap-2.xml',
     ]);
+    expect(res.sitemapEntries).toHaveLength(2);
+    expect(res.sitemapEntries?.[0].links[0]).toEqual({
+      rel: ['api-catalog'],
+      href: 'https://example.org/.well-known/api-catalog',
+      type: 'application/linkset+json',
+    });
   });
 
   test('handles empty or malformed XML gracefully', () => {

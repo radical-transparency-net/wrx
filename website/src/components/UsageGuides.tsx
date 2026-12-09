@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Terminal, Code2, Copy, Check, DownloadCloud, PackageCheck, Zap } from 'lucide-react';
+import { Terminal, Code2, Copy, Check, DownloadCloud, PackageCheck, Zap, ExternalLink } from 'lucide-react';
+import { RT_SPEC_URL } from '../../../src/core/constants';
 
 export default function UsageGuides() {
   const [activeTab, setActiveTab] = useState<'install' | 'cli' | 'script'>('install');
@@ -17,19 +18,27 @@ bun add github:cedricdcc/wrx
 # 4. Instant CLI execution without local installation
 bunx wrx https://marineinfo.org/doc/person/38476`;
 
-  const cliSnippet = `# 1. Extract RDF metadata from any URI (Turtle stdout by default)
+  const cliSnippet = `# 1. Extract RDF metadata from any URI (first-hit cascade)
 bunx wrx https://marineinfo.org/doc/person/38476
 
-# 2. Explore all cascade stages with full signposting & linkset resolution
-bunx wrx --all https://zenodo.org/records/1234567
+# 2. Exhaustive 4-stage discovery (RT-P01 to RT-P08)
+bunx wrx --all https://marineinfo.org/id/dataset/1447
 
-# 3. Model web-link relations (rel="describedby", "cite-as", "item", "license")
-bunx wrx --extend-links https://doi.pangaea.de/10.1594/PANGAEA.942714
+# 3. Emit reified rtwl:WebLink & rtwl:TargetAttribute triples
+bunx wrx --extend-links https://marineinfo.org/id/dataset/1447
 
-# 4. Save extracted RDF to a file chosen by format extension
-bunx wrx --output dataset.ttl https://marineinfo.org/doc/person/38476`;
+# 4. Discover declared (RT-P01) & composed schema:hasPart profiles (RT-P02)
+bunx wrx --profile --all https://marineinfo.org/id/dataset/90
 
-  const scriptSnippet = `import { extractRDF, extractAllRDF, extractLinkRelations } from 'wrx';
+# 5. Merge RDF + W3C PROV-O + rtwl:WebLinks into a Turtle file
+bunx wrx --all --extend-links -p --output dataset.ttl https://marineinfo.org/doc/person/38476`;
+
+  const scriptSnippet = `import {
+  extractRDF,
+  extractAllRDF,
+  extractLinkRelations,
+  renderLinkRelationsRtwlTurtle,
+} from 'wrx';
 
 // 1. Fast first-hit discovery (short-circuits at highest-priority hit)
 const hit = await extractRDF('https://marineinfo.org/doc/person/38476', {
@@ -39,17 +48,21 @@ const hit = await extractRDF('https://marineinfo.org/doc/person/38476', {
 if (hit) {
   console.log('Discovery Source:', hit.source); // 'signposting-link-header'
   console.log('MIME Format:', hit.format);       // 'text/turtle'
-  console.log('RDF Content Payload:\\n', hit.content);
   console.log('W3C PROV-O Graph:\\n', hit.provenance);
 }
 
-// 2. Exhaustive multi-stage discovery across all RFC mechanisms
+// 2. Exhaustive discovery + RT-P02 recursive profile composition
 const overview = await extractAllRDF('https://marineinfo.org/doc/person/38476', {
   all: true,
+  resolveProfiles: true,
 });
 
-console.log(\`Found \${overview.found.length} RDF payloads across cascade stages.\`);
-console.log('Execution Trace:', overview.trace);`;
+console.log('Declared profiles:', overview.profileComposition?.declared);
+console.log('Inferred profiles (RT-P02):', overview.profileComposition?.inferred);
+
+// 3. Reified rtwl:WebLink Turtle output
+const links = await extractLinkRelations('https://marineinfo.org/doc/person/38476');
+console.log(renderLinkRelationsRtwlTurtle(links));`;
 
   const handleCopy = () => {
     const textToCopy =
@@ -76,7 +89,7 @@ console.log('Execution Trace:', overview.trace);`;
         {/* Header */}
         <div style={{ textAlign: 'center', maxWidth: '750px', margin: '0 auto 40px' }}>
           <span className="badge badge-violet" style={{ marginBottom: '10px' }}>
-            Installation & Integration
+            Installation &amp; Integration
           </span>
           <h2
             id="guides-title"
@@ -87,16 +100,24 @@ console.log('Execution Trace:', overview.trace);`;
               marginBottom: '12px',
             }}
           >
-            Installation & Quickstart
+            Installation &amp; Quickstart
           </h2>
           <p style={{ color: 'var(--text-secondary)', fontSize: '0.98rem', lineHeight: 1.6 }}>
-            Install <code className="text-mono" style={{ color: 'var(--accent-cyan)' }}>wrx</code> via GitHub Release tarballs or directly from GitHub, with zero dependencies on third-party registries.
+            Install <code className="text-mono" style={{ color: 'var(--accent-cyan)' }}>wrx</code> via GitHub Release tarballs or directly from GitHub, implementing the{' '}
+            <a
+              href={RT_SPEC_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ color: 'var(--accent-cyan)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '3px' }}
+            >
+              <span>RT Linkset Usage Patterns</span>
+              <ExternalLink size={12} aria-hidden="true" />
+            </a>.
           </p>
         </div>
 
         {/* Guides Container */}
         <div className="glass-panel" style={{ padding: '24px' }}>
-          {/* Tabs bar and copy button */}
           <div
             style={{
               display: 'flex',
@@ -163,7 +184,6 @@ console.log('Execution Trace:', overview.trace);`;
             </button>
           </div>
 
-          {/* Code block */}
           <div
             role="tabpanel"
             id={`guide-panel-${activeTab}`}
@@ -182,7 +202,6 @@ console.log('Execution Trace:', overview.trace);`;
             </pre>
           </div>
 
-          {/* Contextual description below code */}
           {activeTab === 'install' ? (
             <div style={{ marginTop: '20px' }}>
               <h4 style={{ fontSize: '0.88rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '10px' }}>
@@ -201,7 +220,7 @@ console.log('Execution Trace:', overview.trace);`;
                     <span style={{ fontSize: '0.78rem', fontWeight: 600 }}>Pure Bun Releases</span>
                   </div>
                   <div style={{ color: 'var(--text-secondary)', fontSize: '0.78rem' }}>
-                    Automated GitHub Action packages `.tgz` tarballs directly using <code className="text-mono">bun pm pack</code> on every version tag.
+                    Automated GitHub Action packages <code className="text-mono">.tgz</code> tarballs directly using <code className="text-mono">bun pm pack</code> on every version tag.
                   </div>
                 </div>
 
@@ -211,7 +230,7 @@ console.log('Execution Trace:', overview.trace);`;
                     <span style={{ fontSize: '0.78rem', fontWeight: 600 }}>Native TypeScript</span>
                   </div>
                   <div style={{ color: 'var(--text-secondary)', fontSize: '0.78rem' }}>
-                    Bun resolves and runs TypeScript source files natively. No build step or transpile ceremony required.
+                    Bun resolves and runs TypeScript source files natively with zero transpile ceremony.
                   </div>
                 </div>
 
@@ -229,7 +248,7 @@ console.log('Execution Trace:', overview.trace);`;
           ) : activeTab === 'cli' ? (
             <div style={{ marginTop: '20px' }}>
               <h4 style={{ fontSize: '0.88rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '10px' }}>
-                CLI Command Flags & Options
+                CLI Command Flags &amp; Options
               </h4>
               <div
                 style={{
@@ -241,25 +260,25 @@ console.log('Execution Trace:', overview.trace);`;
                 <div className="glass-card" style={{ padding: '12px 14px' }}>
                   <code className="text-mono" style={{ color: 'var(--accent-cyan)', fontSize: '0.82rem' }}>--all</code>
                   <div style={{ color: 'var(--text-secondary)', fontSize: '0.78rem', marginTop: '4px' }}>
-                    Executes all 4 cascade stages exhaustively across the target URI and domain.
+                    Executes all 4 cascade stages exhaustively (RT-P01 to RT-P08).
                   </div>
                 </div>
                 <div className="glass-card" style={{ padding: '12px 14px' }}>
                   <code className="text-mono" style={{ color: 'var(--accent-cyan)', fontSize: '0.82rem' }}>--extend-links</code>
                   <div style={{ color: 'var(--text-secondary)', fontSize: '0.78rem', marginTop: '4px' }}>
-                    Harvests and models web-link relations into an extended signposting graph.
-                  </div>
-                </div>
-                <div className="glass-card" style={{ padding: '12px 14px' }}>
-                  <code className="text-mono" style={{ color: 'var(--accent-cyan)', fontSize: '0.82rem' }}>--output &lt;file&gt;</code>
-                  <div style={{ color: 'var(--text-secondary)', fontSize: '0.78rem', marginTop: '4px' }}>
-                    Writes extracted RDF payload directly to a path inferred from file extension.
+                    Emits reified <code className="text-mono">rtwl:WebLink</code> and <code className="text-mono">rtwl:TargetAttribute</code> triples.
                   </div>
                 </div>
                 <div className="glass-card" style={{ padding: '12px 14px' }}>
                   <code className="text-mono" style={{ color: 'var(--accent-cyan)', fontSize: '0.82rem' }}>--profile</code>
                   <div style={{ color: 'var(--text-secondary)', fontSize: '0.78rem', marginTop: '4px' }}>
-                    Reports discovered FAIR profile URIs from HTTP Link headers and linksets.
+                    Reports declared (RT-P01) &amp; <code className="text-mono">schema:hasPart</code> inferred (RT-P02) profiles.
+                  </div>
+                </div>
+                <div className="glass-card" style={{ padding: '12px 14px' }}>
+                  <code className="text-mono" style={{ color: 'var(--accent-cyan)', fontSize: '0.82rem' }}>-p / --output &lt;file&gt;</code>
+                  <div style={{ color: 'var(--text-secondary)', fontSize: '0.78rem', marginTop: '4px' }}>
+                    Includes W3C PROV-O provenance and writes merged RDF to disk.
                   </div>
                 </div>
               </div>
@@ -285,13 +304,13 @@ console.log('Execution Trace:', overview.trace);`;
                 <div className="glass-card" style={{ padding: '12px 14px' }}>
                   <code className="text-mono" style={{ color: 'var(--accent-violet)', fontSize: '0.82rem' }}>extractAllRDF(uri, opts?)</code>
                   <div style={{ color: 'var(--text-secondary)', fontSize: '0.78rem', marginTop: '4px' }}>
-                    Returns <code className="text-mono">Promise&lt;DiscoveryOverview&gt;</code> collecting all hits, trace steps, and graph.
+                    Returns <code className="text-mono">Promise&lt;DiscoveryOverview&gt;</code> including <code className="text-mono">linkRelations</code> and <code className="text-mono">profileComposition</code>.
                   </div>
                 </div>
                 <div className="glass-card" style={{ padding: '12px 14px' }}>
-                  <code className="text-mono" style={{ color: 'var(--accent-violet)', fontSize: '0.82rem' }}>extractLinkRelations(uri)</code>
+                  <code className="text-mono" style={{ color: 'var(--accent-violet)', fontSize: '0.82rem' }}>renderLinkRelationsRtwlTurtle()</code>
                   <div style={{ color: 'var(--text-secondary)', fontSize: '0.78rem', marginTop: '4px' }}>
-                    Returns structured signposting web-link relations for knowledge graph integration.
+                    Serializes <code className="text-mono">extractLinkRelations(uri)</code> into spec-compliant <code className="text-mono">rtwl:WebLink</code> Turtle.
                   </div>
                 </div>
               </div>

@@ -1,18 +1,24 @@
-import {
-  extractAllRDF,
-} from '../../../src/pipeline';
+import { extractAllRDF } from '../../../src/pipeline';
+import { renderLinkRelationsRtwlTurtle } from '../../../src/core/rtwl';
+import { addLogListener, removeLogListener, logger, type LogEvent } from '../../../src/core/logger';
+import { RTWL_NS } from '../../../src/core/constants';
 import type {
   ExtractedRDF,
   DiscoveryOverview,
   StrategyTraceStep,
+  LinkRelationObservation,
+  ProfileCompositionResult,
 } from '../../../src/core/types';
 
 export type {
   ExtractedRDF,
   DiscoveryOverview,
   StrategyTraceStep,
+  LinkRelationObservation,
+  ProfileCompositionResult,
+  LogEvent,
 };
-import { Parser as N3Parser, Store as N3Store, Writer as N3Writer, type Quad } from 'n3';
+import { Parser as N3Parser, Store as N3Store, type Quad } from 'n3';
 
 export interface TabularTriple {
   id: string;
@@ -31,7 +37,10 @@ export interface TabularTriple {
 export interface ProvNode {
   id: string;
   label: string;
-  type: 'entity' | 'activity' | 'agent';
+  type: 'entity' | 'activity' | 'agent' | 'plan';
+  startedAtTime?: string;
+  endedAtTime?: string;
+  generatedAtTime?: string;
 }
 
 export interface ProvEdge {
@@ -55,11 +64,17 @@ export interface PlaygroundExecutionResult {
   matchedStage: string;
   conceptualUri: string;
   durationMs: number;
+  linkRelations: LinkRelationObservation[];
+  rtwlTurtle: string;
+  profiles: ProfileCompositionResult;
+  logs: LogEvent[];
+  rawRdfPayloads: ExtractedRDF[];
 }
 
 export function compactUri(uri: string): string {
   if (!uri || typeof uri !== 'string') return '';
   const prefixes: [string, string][] = [
+    [RTWL_NS, 'rtwl:'],
     ['http://www.w3.org/ns/prov#', 'prov:'],
     ['http://www.w3.org/1999/02/22-rdf-syntax-ns#', 'rdf:'],
     ['http://www.w3.org/2000/01/rdf-schema#', 'rdfs:'],
@@ -81,48 +96,117 @@ export function compactUri(uri: string): string {
 }
 
 export function extractProvGraph(provStore: N3Store): ProvGraphData {
+  const RDF_TYPE = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type';
+  const RDFS_LABEL = 'http://www.w3.org/2000/01/rdf-schema#label';
+  const PROV = 'http://www.w3.org/ns/prov#';
+
   const nodeMap = new Map<string, ProvNode>();
+  const labels = new Map<string, string>();
+  const startTimes = new Map<string, string>();
+  const endTimes = new Map<string, string>();
+  const genTimes = new Map<string, string>();
+  const planByBnode = new Map<string, string>(); // blankNodeId -> planUri
+
   const edges: ProvEdge[] = [];
+  const seenEdges = new Set<string>();
+
+  const ensureNode = (id: string, defaultType: ProvNode['type'] = 'entity'): ProvNode => {
+    const existing = nodeMap.get(id);
+    if (existing) return existing;
+    const node: ProvNode = {
+      id,
+      label: labels.get(id) ?? compactUri(id),
+      type: defaultType,
+    };
+    nodeMap.set(id, node);
+    return node;
+  };
+
+  const pushEdge = (source: string, target: string, label: string) => {
+    if (!source || !target || source === target) return;
+    const key = `${source}::${label}::${target}`;
+    if (seenEdges.has(key)) return;
+    seenEdges.add(key);
+    edges.push({ source, target, label });
+  };
 
   const quads = provStore.getQuads(null, null, null, null);
+
+  // First pass: collect labels, timestamps, types, and blank-node hadPlan links (order-independent)
+  for (const q of quads) {
+    const s = q.subject.value;
+    const p = q.predicate.value;
+    const o = q.object.value;
+
+    if (p === RDFS_LABEL) {
+      labels.set(s, o);
+    } else if (p === `${PROV}startedAtTime`) {
+      startTimes.set(s, o);
+    } else if (p === `${PROV}endedAtTime`) {
+      endTimes.set(s, o);
+    } else if (p === `${PROV}generatedAtTime`) {
+      genTimes.set(s, o);
+    } else if (p === `${PROV}hadPlan`) {
+      planByBnode.set(s, o);
+    } else if (p === RDF_TYPE) {
+      if (o === `${PROV}Activity`) {
+        ensureNode(s, 'activity').type = 'activity';
+      } else if (o === `${PROV}Agent` || o === `${PROV}SoftwareAgent`) {
+        ensureNode(s, 'agent').type = 'agent';
+      } else if (o === `${PROV}Plan`) {
+        ensureNode(s, 'plan').type = 'plan';
+      } else if (o === `${PROV}Entity`) {
+        ensureNode(s, 'entity');
+      }
+    }
+  }
+
+  // Second pass: direct PROV-O edges and unwrapped qualifiedAssociation/qualifiedDerivation plans
+  const directEdgePredicates = new Set([
+    `${PROV}wasGeneratedBy`,
+    `${PROV}used`,
+    `${PROV}wasAssociatedWith`,
+    `${PROV}wasDerivedFrom`,
+    `${PROV}wasAttributedTo`,
+    `${PROV}wasInformedBy`,
+  ]);
 
   for (const q of quads) {
     const s = q.subject.value;
     const p = q.predicate.value;
     const o = q.object.value;
 
-    // Detect node types
-    if (p === 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type') {
-      if (o === 'http://www.w3.org/ns/prov#Activity') {
-        nodeMap.set(s, { id: s, label: compactUri(s), type: 'activity' });
-      } else if (o === 'http://www.w3.org/ns/prov#Agent' || o === 'http://www.w3.org/ns/prov#SoftwareAgent') {
-        nodeMap.set(s, { id: s, label: compactUri(s), type: 'agent' });
-      } else if (o === 'http://www.w3.org/ns/prov#Entity') {
-        nodeMap.set(s, { id: s, label: compactUri(s), type: 'entity' });
+    if (directEdgePredicates.has(p)) {
+      ensureNode(s, 'entity');
+      ensureNode(o, p === `${PROV}wasInformedBy` ? 'activity' : 'entity');
+      pushEdge(s, o, compactUri(p));
+    } else if (p === `${PROV}qualifiedAssociation`) {
+      const planUri = planByBnode.get(o);
+      if (planUri) {
+        ensureNode(s, 'activity');
+        ensureNode(planUri, 'plan').type = 'plan';
+        pushEdge(s, planUri, 'prov:hadPlan');
+      }
+    } else if (p === `${PROV}qualifiedDerivation`) {
+      const planUri = planByBnode.get(o);
+      if (planUri) {
+        ensureNode(s, 'entity');
+        ensureNode(planUri, 'plan').type = 'plan';
+        pushEdge(s, planUri, 'prov:hadPlan');
       }
     }
+  }
 
-    // Detect relationships
-    if (
-      p === 'http://www.w3.org/ns/prov#wasGeneratedBy' ||
-      p === 'http://www.w3.org/ns/prov#used' ||
-      p === 'http://www.w3.org/ns/prov#wasAssociatedWith' ||
-      p === 'http://www.w3.org/ns/prov#wasDerivedFrom' ||
-      p === 'http://www.w3.org/ns/prov#wasAttributedTo'
-    ) {
-      if (!nodeMap.has(s)) {
-        nodeMap.set(s, { id: s, label: compactUri(s), type: 'entity' });
-      }
-      if (!nodeMap.has(o)) {
-        nodeMap.set(o, { id: o, label: compactUri(o), type: 'entity' });
-      }
-
-      edges.push({
-        source: s,
-        target: o,
-        label: compactUri(p),
-      });
-    }
+  // Attach collected labels and timestamps onto every node
+  for (const [id, node] of nodeMap.entries()) {
+    const lbl = labels.get(id);
+    if (lbl) node.label = lbl;
+    const st = startTimes.get(id);
+    if (st) node.startedAtTime = st;
+    const et = endTimes.get(id);
+    if (et) node.endedAtTime = et;
+    const gt = genTimes.get(id);
+    if (gt) node.generatedAtTime = gt;
   }
 
   return {
@@ -136,7 +220,6 @@ export async function parseRdfPayloadToQuads(item: ExtractedRDF): Promise<Quad[]
   const content = item.content.trim();
   if (!content) return quads;
 
-  // If JSON-LD
   if (
     item.format === 'jsonld' ||
     item.mime?.includes('json') ||
@@ -144,19 +227,16 @@ export async function parseRdfPayloadToQuads(item: ExtractedRDF): Promise<Quad[]
     content.startsWith('[')
   ) {
     try {
-      // Dynamic import jsonld if needed or parse standard keys
       const jsonld = (await import('jsonld')).default || (await import('jsonld'));
       const parsed = JSON.parse(content);
       const nquadsString = (await (jsonld as any).toRDF(parsed, { format: 'application/n-quads' })) as string;
       const parser = new N3Parser({ format: 'N-Quads' });
       return parser.parse(nquadsString);
     } catch {
-      // Fallback: try parsing line by line or return empty
       return quads;
     }
   }
 
-  // Otherwise Turtle / N-Triples / N3
   try {
     const parser = new N3Parser({ baseIRI: item.url || item.uri });
     return parser.parse(content);
@@ -167,23 +247,44 @@ export async function parseRdfPayloadToQuads(item: ExtractedRDF): Promise<Quad[]
 
 export async function executeWrxPlayground(
   uri: string,
-  options?: { timeout?: number }
+  options?: { timeout?: number; onLog?: (event: LogEvent) => void }
 ): Promise<PlaygroundExecutionResult> {
   const start = performance.now();
-  const overview = await extractAllRDF(uri, {
-    all: true,
-    timeout: options?.timeout || 8000,
-  });
-  const durationMs = Math.round(performance.now() - start);
+  const capturedLogs: LogEvent[] = [];
 
-  // Parse all discovered RDF quads
+  const logListener = (ev: LogEvent) => {
+    capturedLogs.push(ev);
+    options?.onLog?.(ev);
+  };
+
+  addLogListener(logListener);
+  let overview: DiscoveryOverview;
   const allQuads: Quad[] = [];
-  for (const item of overview.found) {
-    const quads = await parseRdfPayloadToQuads(item);
-    allQuads.push(...quads);
+  try {
+    overview = await extractAllRDF(uri, {
+      all: true,
+      resolveProfiles: true,
+      timeout: options?.timeout || 8000,
+    });
+
+    if (overview.found.length > 0) {
+      logger.info(
+        { count: overview.found.length },
+        'Parsing %d discovered RDF payload(s) into triples...',
+        overview.found.length
+      );
+    }
+
+    for (const item of overview.found) {
+      const quads = await parseRdfPayloadToQuads(item);
+      allQuads.push(...quads);
+    }
+  } finally {
+    removeLogListener(logListener);
   }
 
-  // Convert quads to tabular representation
+  const durationMs = Math.round(performance.now() - start);
+
   const triples: TabularTriple[] = allQuads.map((q, idx) => ({
     id: `triple-${idx}`,
     subject: q.subject.value,
@@ -198,10 +299,8 @@ export async function executeWrxPlayground(
     graph: q.graph.value || 'default',
   }));
 
-  // Provenance Turtle
   const turtleProv = overview.provenance || '';
 
-  // Parse PROV-O Turtle into N3Store
   const provStore = new N3Store();
   if (turtleProv) {
     try {
@@ -213,14 +312,13 @@ export async function executeWrxPlayground(
     }
   }
 
-  // Construct structured JSON-LD for provenance
   const jsonLdProv = JSON.stringify(
     {
       '@context': {
         prov: 'http://www.w3.org/ns/prov#',
         xsd: 'http://www.w3.org/2001/XMLSchema#',
       },
-      '@graph': provStore.getQuads(null, null, null, null).map(q => ({
+      '@graph': provStore.getQuads(null, null, null, null).map((q) => ({
         '@id': q.subject.value,
         [compactUri(q.predicate.value)]:
           q.object.termType === 'NamedNode' ? { '@id': q.object.value } : q.object.value,
@@ -230,14 +328,23 @@ export async function executeWrxPlayground(
     2
   );
 
-  // Extract graph data
   const graphData = extractProvGraph(provStore);
 
-  // Derive conceptual URI & matched stage from trace
-  const firstFoundStep = overview.trace.find(t => t.found);
+  const firstFoundStep = overview.trace.find((t) => t.found);
   const matchedStage = firstFoundStep ? `Stage ${firstFoundStep.stage}: ${firstFoundStep.label}` : 'None';
+  const linkRelations = overview.linkRelations ?? [];
+  const selfRel = linkRelations.find((r) => r.rel === 'self');
   const firstHit = overview.found[0];
-  const conceptualUri = firstHit?.uri || uri;
+  const conceptualUri = selfRel?.href || firstHit?.uri || uri;
+
+  const rtwlTurtle = renderLinkRelationsRtwlTurtle(linkRelations);
+  const profiles: ProfileCompositionResult = overview.profileComposition ?? {
+    declared: [],
+    inferred: [],
+    all: [],
+    nodes: [],
+    relations: [],
+  };
 
   return {
     overview,
@@ -249,5 +356,10 @@ export async function executeWrxPlayground(
     matchedStage,
     conceptualUri,
     durationMs,
+    linkRelations,
+    rtwlTurtle,
+    profiles,
+    logs: capturedLogs,
+    rawRdfPayloads: overview.found,
   };
 }

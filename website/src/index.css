@@ -410,6 +410,33 @@ body {
   background: var(--border-strong);
 }
 
+/* Spinner & Live Activity Animations */
+@keyframes wrx-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-spin {
+  animation: wrx-spin 0.9s linear infinite;
+}
+
+@keyframes wrx-pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.animate-pulse-dot {
+  animation: wrx-pulse 1.2s ease-in-out infinite;
+}
+
 /* Reduced motion preference */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

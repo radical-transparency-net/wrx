@@ -61,6 +61,20 @@ describe('RFC 9264 Linkset Parser', () => {
     expect(filtered.map((f) => f.href)).toContain('https://example.org/meta1-direct.ttl');
   });
 
+  test('preserves exact casing for extension relation URIs in linkset+json', () => {
+    const raw = JSON.stringify({
+      linkset: [
+        {
+          anchor: 'https://example.org/profiles/composite',
+          'http://schema.org/hasPart': [{ href: 'https://example.org/profiles/member' }],
+        },
+      ],
+    });
+    const entries = parseLinksetJson(raw, 'https://example.org/ls.json');
+    expect(entries).toHaveLength(1);
+    expect(entries[0].rel).toEqual(['http://schema.org/hasPart']);
+  });
+
   test('findLinksetRelations returns matching relation items', () => {
     const entries = [
       { anchor: 'a', href: 'h1', rel: ['describedby'] },

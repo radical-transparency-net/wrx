@@ -53,7 +53,10 @@ export function parseHtmlDiscovery(
     if (!rawHref) continue;
 
     const rawRel = (relMatch ? relMatch[1] ?? relMatch[2] ?? relMatch[3] : '')?.trim() || '';
-    const relTokens = rawRel.toLowerCase().split(/\s+/).filter(Boolean);
+    const relTokens = rawRel
+      .split(/\s+/)
+      .map((t) => (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(t.trim()) ? t.trim() : t.trim().toLowerCase()))
+      .filter(Boolean);
 
     const resolvedHref = resolveRelativeUrl(rawHref, baseUri);
     const linkItem: HtmlDiscoveryResult['links'][0] = {

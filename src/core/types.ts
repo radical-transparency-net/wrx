@@ -23,6 +23,8 @@ export interface ExtractedRDF {
   source?: string
   url?: string
   provenance?: string
+  linkRelations?: LinkRelationObservation[]
+  profileComposition?: ProfileCompositionResult
 }
 
 export interface DiscoveryOptions {
@@ -32,6 +34,10 @@ export interface DiscoveryOptions {
   timeout?: number;
   /** Custom user agent */
   userAgent?: string;
+  /** Whether to resolve RT-P02 recursive profile composition in extractAllRDF. Default: true */
+  resolveProfiles?: boolean;
+  /** Max recursion depth for RT-P02 / RT-P08 traversal. */
+  maxRecursionDepth?: number;
 }
 
 export interface StrategyTraceStep {
@@ -54,7 +60,11 @@ export interface DiscoveryOverview {
   notFound: string[];
   trace: StrategyTraceStep[];
   provenance?: string;
+  linkRelations?: LinkRelationObservation[];
+  profileComposition?: ProfileCompositionResult;
 }
+
+export type RDFOverview = DiscoveryOverview;
 
 export interface ContentNegotiationResult {
   uri: string
@@ -69,7 +79,15 @@ export interface LinkRelationOption {
 }
 
 export interface LinkRelationOrigin {
-  type: 'linkset' | 'html' | 'link-header' | 'other'
+  type:
+    | 'linkset'
+    | 'html'
+    | 'link-header'
+    | 'sitemap'
+    | 'api-catalog'
+    | 'profile-composition'
+    | 'transport'
+    | 'other'
   sourceUri: string
 }
 
@@ -82,6 +100,24 @@ export interface LinkRelationObservation {
   media?: string
   options?: LinkRelationOption[]
   origin?: LinkRelationOrigin
+  style?: 'declared' | 'inferred' | 'transport'
+}
+
+export interface ProfileCompositionNode {
+  uri: string
+  depth: number
+  declaredDirectly: boolean
+  isTypedProfile: boolean
+  hasParts: string[]
+  describedBy: string[]
+}
+
+export interface ProfileCompositionResult {
+  declared: string[]
+  inferred: string[]
+  all: string[]
+  nodes: ProfileCompositionNode[]
+  relations: LinkRelationObservation[]
 }
 
 export interface ParsedCliArgs {

@@ -1,0 +1,311 @@
+@prefix prov: <http://www.w3.org/ns/prov#>.
+@prefix rs: <http://www.openarchives.org/rs/terms/>.
+
+<http://localhost:8080/id/dataset/arms-2018> a <https://schema.org/Dataset>, <http://www.w3.org/ns/dcat#Dataset>;
+    <https://schema.org/conformsTo> <http://localhost:8080/id/profile/marine-ecological-baseline-profile>;
+    <http://purl.org/dc/terms/conformsTo> <http://localhost:8080/id/profile/marine-ecological-baseline-profile>;
+    <https://schema.org/name> "ARMS 2018 dataset on long-term monitoring and biodiversity assessment of invasive and indigenous hard-bottom communities";
+    <http://purl.org/dc/terms/title> "ARMS 2018 dataset on long-term monitoring and biodiversity assessment of invasive and indigenous hard-bottom communities";
+    <https://schema.org/description> "Initial raw community monitoring dataset from autonomous reef monitoring structures deployed on artificial hard substrates along the Belgian coastline in 2018.";
+    <http://purl.org/dc/terms/description> "Initial raw community monitoring dataset from autonomous reef monitoring structures deployed on artificial hard substrates along the Belgian coastline in 2018.";
+    <http://purl.org/dc/terms/identifier> "https://doi.org/10.14284/412";
+    <http://purl.org/dc/terms/license> <https://creativecommons.org/licenses/by/4.0/>;
+    <https://schema.org/name> "Raw ARMS 2018 Ecological Baseline";
+    <https://schema.org/creator> <http://localhost:8080/id/person/katrina>, <http://localhost:8080/id/person/marc>;
+    <https://schema.org/publisher> <http://localhost:8080/id/institute/vliz>;
+    prov:wasGeneratedBy <http://localhost:8080/id/project/maregraph>;
+    <http://www.w3.org/2002/07/owl#sameAs> <https://marineinfo.org/id/dataset/6405>;
+    <http://www.w3.org/ns/dcat#distribution> <http://localhost:8080/data/arms-2018-samples.csv>.
+<http://localhost:8080/data/arms-2018-samples.csv> a <http://www.w3.org/ns/dcat#Distribution>;
+    <http://www.w3.org/ns/dcat#accessURL> <http://localhost:8080/data/arms-2018-samples.csv>;
+    <http://www.w3.org/ns/dcat#mediaType> "text/csv";
+    <http://purl.org/dc/terms/format> "CSV";
+    <http://purl.org/dc/terms/title> "Community Ecology Sampling Matrix (CSV)";
+    <http://www.w3.org/ns/dcat#byteSize> 18432;
+    <http://purl.org/dc/terms/description> "Morphological biomass, dry weight, and dominant taxon records per plate layer.";
+    <http://www.w3.org/ns/dcat#accessURL> "http://localhost:8080/data/arms-2018-samples.csv".
+<http://localhost:8080/id/dataset/arms-2018> <https://schema.org/identifier> "https://doi.org/10.14284/412";
+    <https://schema.org/license> "https://creativecommons.org/licenses/by/4.0/".
+<http://localhost:8080/id/profile/marine-ecological-baseline-profile> a <http://www.w3.org/ns/dx/prof/Profile>;
+    <http://www.w3.org/2000/01/rdf-schema#label> "Marine Ecological Baseline Composite Profile";
+    <http://purl.org/dc/terms/title> "Marine Ecological Baseline Composite Profile";
+    <http://purl.org/dc/terms/description> "Composite profile for long-term marine community monitoring datasets (such as ARMS-2018). Composes Schema.org, DCAT-3, and Darwin Core profiles.";
+    <http://purl.org/dc/terms/publisher> "Flanders Marine Institute (VLIZ) Open Science";
+    <http://www.w3.org/ns/dx/prof/isProfileOf> <https://www.w3.org/TR/dx-prof/>;
+    <http://purl.org/dc/terms/hasPart> <http://localhost:8080/id/profile/schema-dataset-profile>, <http://localhost:8080/id/profile/dcat3-dataset-profile>, <http://localhost:8080/id/profile/darwin-core-occurrence-profile>.
+_:n3-0 a <http://www.w3.org/ns/dx/prof/ResourceDescriptor>;
+    <http://www.w3.org/2000/01/rdf-schema#label> "SHACL Validation Shape";
+    <http://www.w3.org/ns/dx/prof/hasRole> <http://www.w3.org/ns/dx/prof/role/validation>;
+    <http://www.w3.org/ns/dx/prof/hasArtifact> <http://localhost:8080/id/profile/marine-ecological-baseline-profile.ttl>;
+    <http://purl.org/dc/terms/format> "text/turtle".
+<http://localhost:8080/id/profile/marine-ecological-baseline-profile> <http://www.w3.org/ns/dx/prof/hasResource> _:n3-0.
+<https://marineinfo.org/profiles/MarineEcologicalShape> a <http://www.w3.org/ns/shacl#NodeShape>.
+_:n3-1 <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> <https://schema.org/DatasetShape>;
+    <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> _:n3-2.
+_:n3-2 <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> <http://www.w3.org/ns/dcat#DatasetShape>;
+    <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> _:n3-3.
+_:n3-3 <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> <http://rs.tdwg.org/dwc/terms/OccurrenceShape>;
+    <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> <http://www.w3.org/1999/02/22-rdf-syntax-ns#nil>.
+<https://marineinfo.org/profiles/MarineEcologicalShape> <http://www.w3.org/ns/shacl#and> _:n3-1.
+<http://localhost:8080/id/dataset/arms-2018> a prov:Entity;
+    <http://www.w3.org/2000/01/rdf-schema#label> "Target Resource".
+<urn:uuid:f4606003-7a8d-459f-a3c5-357c4570c3e8> a prov:SoftwareAgent;
+    <http://www.w3.org/2000/01/rdf-schema#label> "wrx v1.0.0".
+<https://www.rfc-editor.org/rfc/rfc9110#section-12> a prov:Plan;
+    <http://www.w3.org/2000/01/rdf-schema#label> "Direct Content Negotiation Specification".
+<https://www.rfc-editor.org/rfc/rfc8288> a prov:Plan;
+    <http://www.w3.org/2000/01/rdf-schema#label> "HTTP Link Header Inspection Specification".
+<https://www.rfc-editor.org/rfc/rfc9264> a prov:Plan;
+    <http://www.w3.org/2000/01/rdf-schema#label> "RFC 9264 Linkset Resolution Specification".
+<https://www.w3.org/TR/html5/> a prov:Plan;
+    <http://www.w3.org/2000/01/rdf-schema#label> "HTML Signposting & Embedded Discovery Specification".
+<https://www.rfc-editor.org/rfc/rfc9309> a prov:Plan;
+    <http://www.w3.org/2000/01/rdf-schema#label> "Interrogate Host robots.txt Specification".
+<http://www.openarchives.org/rs/1.1/resourcesync> a prov:Plan;
+    <http://www.w3.org/2000/01/rdf-schema#label> "Harvest Sitemaps & ResourceSync Links Specification".
+<urn:uuid:bbd208b3-9094-459e-b3ed-f84df2335900> a prov:Activity;
+    <http://www.w3.org/2000/01/rdf-schema#label> "Direct Content Negotiation";
+    prov:startedAtTime "2026-09-09T12:00:10.250Z"^^<http://www.w3.org/2001/XMLSchema#dateTime>;
+    prov:endedAtTime "2026-09-09T12:00:11.802Z"^^<http://www.w3.org/2001/XMLSchema#dateTime>;
+    prov:wasAssociatedWith <urn:uuid:f4606003-7a8d-459f-a3c5-357c4570c3e8>.
+_:n3-4 a prov:Association;
+    prov:agent <urn:uuid:f4606003-7a8d-459f-a3c5-357c4570c3e8>;
+    prov:hadPlan <https://www.rfc-editor.org/rfc/rfc9110#section-12>.
+<urn:uuid:bbd208b3-9094-459e-b3ed-f84df2335900> prov:qualifiedAssociation _:n3-4;
+    prov:used <http://localhost:8080/id/dataset/arms-2018>.
+<urn:uuid:488ff2cf-e5bc-4b07-8fbe-6c8d7e821d06> a prov:Activity;
+    <http://www.w3.org/2000/01/rdf-schema#label> "HTTP Link Header Inspection";
+    prov:startedAtTime "2026-09-09T12:00:11.802Z"^^<http://www.w3.org/2001/XMLSchema#dateTime>;
+    prov:endedAtTime "2026-09-09T12:00:11.816Z"^^<http://www.w3.org/2001/XMLSchema#dateTime>;
+    prov:wasAssociatedWith <urn:uuid:f4606003-7a8d-459f-a3c5-357c4570c3e8>.
+_:n3-5 a prov:Association;
+    prov:agent <urn:uuid:f4606003-7a8d-459f-a3c5-357c4570c3e8>;
+    prov:hadPlan <https://www.rfc-editor.org/rfc/rfc8288>.
+<urn:uuid:488ff2cf-e5bc-4b07-8fbe-6c8d7e821d06> prov:qualifiedAssociation _:n3-5;
+    prov:used <http://localhost:8080/id/dataset/arms-2018>.
+<urn:uuid:d5a36e5f-4d59-4a81-b26a-9f803c7283b9> a prov:Activity;
+    <http://www.w3.org/2000/01/rdf-schema#label> "RFC 9264 Linkset Resolution";
+    prov:startedAtTime "2026-09-09T12:00:11.803Z"^^<http://www.w3.org/2001/XMLSchema#dateTime>;
+    prov:endedAtTime "2026-09-09T12:00:11.810Z"^^<http://www.w3.org/2001/XMLSchema#dateTime>;
+    prov:wasAssociatedWith <urn:uuid:f4606003-7a8d-459f-a3c5-357c4570c3e8>.
+_:n3-6 a prov:Association;
+    prov:agent <urn:uuid:f4606003-7a8d-459f-a3c5-357c4570c3e8>;
+    prov:hadPlan <https://www.rfc-editor.org/rfc/rfc9264>.
+<urn:uuid:d5a36e5f-4d59-4a81-b26a-9f803c7283b9> prov:qualifiedAssociation _:n3-6;
+    prov:used <http://localhost:8080/id/dataset/arms-2018.linkset.json>;
+    prov:wasInformedBy <urn:uuid:488ff2cf-e5bc-4b07-8fbe-6c8d7e821d06>.
+<urn:uuid:02e3c7bd-aae6-4d09-a63d-062972e38f12> a prov:Activity;
+    <http://www.w3.org/2000/01/rdf-schema#label> "RFC 9264 Linkset Resolution";
+    prov:startedAtTime "2026-09-09T12:00:11.810Z"^^<http://www.w3.org/2001/XMLSchema#dateTime>;
+    prov:endedAtTime "2026-09-09T12:00:11.816Z"^^<http://www.w3.org/2001/XMLSchema#dateTime>;
+    prov:wasAssociatedWith <urn:uuid:f4606003-7a8d-459f-a3c5-357c4570c3e8>.
+_:n3-7 a prov:Association;
+    prov:agent <urn:uuid:f4606003-7a8d-459f-a3c5-357c4570c3e8>;
+    prov:hadPlan <https://www.rfc-editor.org/rfc/rfc9264>.
+<urn:uuid:02e3c7bd-aae6-4d09-a63d-062972e38f12> prov:qualifiedAssociation _:n3-7;
+    prov:used <http://localhost:8080/id/dataset/arms-2018>;
+    prov:wasInformedBy <urn:uuid:488ff2cf-e5bc-4b07-8fbe-6c8d7e821d06>.
+<urn:uuid:4d32f49f-cd43-4de9-9605-847fc0d29835> a prov:Activity;
+    <http://www.w3.org/2000/01/rdf-schema#label> "HTML Signposting & Embedded Discovery";
+    prov:startedAtTime "2026-09-09T12:00:11.820Z"^^<http://www.w3.org/2001/XMLSchema#dateTime>;
+    prov:endedAtTime "2026-09-09T12:00:11.823Z"^^<http://www.w3.org/2001/XMLSchema#dateTime>;
+    prov:wasAssociatedWith <urn:uuid:f4606003-7a8d-459f-a3c5-357c4570c3e8>.
+_:n3-8 a prov:Association;
+    prov:agent <urn:uuid:f4606003-7a8d-459f-a3c5-357c4570c3e8>;
+    prov:hadPlan <https://www.w3.org/TR/html5/>.
+<urn:uuid:4d32f49f-cd43-4de9-9605-847fc0d29835> prov:qualifiedAssociation _:n3-8;
+    prov:used <http://localhost:8080/id/dataset/arms-2018>.
+<urn:uuid:08aed841-db63-4586-ad16-3ee5ffb34e89> a prov:Activity;
+    <http://www.w3.org/2000/01/rdf-schema#label> "Interrogate Host robots.txt";
+    prov:startedAtTime "2026-09-09T12:00:11.824Z"^^<http://www.w3.org/2001/XMLSchema#dateTime>;
+    prov:endedAtTime "2026-09-09T12:00:11.825Z"^^<http://www.w3.org/2001/XMLSchema#dateTime>;
+    prov:wasAssociatedWith <urn:uuid:f4606003-7a8d-459f-a3c5-357c4570c3e8>.
+_:n3-9 a prov:Association;
+    prov:agent <urn:uuid:f4606003-7a8d-459f-a3c5-357c4570c3e8>;
+    prov:hadPlan <https://www.rfc-editor.org/rfc/rfc9309>.
+<urn:uuid:08aed841-db63-4586-ad16-3ee5ffb34e89> prov:qualifiedAssociation _:n3-9;
+    prov:used <http://localhost:8080/id/dataset/arms-2018>.
+<urn:uuid:c6b503b2-696f-4a6a-a148-0ecfa23839f2> a prov:Activity;
+    <http://www.w3.org/2000/01/rdf-schema#label> "Harvest Sitemaps & ResourceSync Links";
+    prov:startedAtTime "2026-09-09T12:00:11.825Z"^^<http://www.w3.org/2001/XMLSchema#dateTime>;
+    prov:endedAtTime "2026-09-09T12:00:11.835Z"^^<http://www.w3.org/2001/XMLSchema#dateTime>;
+    prov:wasAssociatedWith <urn:uuid:f4606003-7a8d-459f-a3c5-357c4570c3e8>.
+_:n3-10 a prov:Association;
+    prov:agent <urn:uuid:f4606003-7a8d-459f-a3c5-357c4570c3e8>;
+    prov:hadPlan <http://www.openarchives.org/rs/1.1/resourcesync>.
+<urn:uuid:c6b503b2-696f-4a6a-a148-0ecfa23839f2> prov:qualifiedAssociation _:n3-10;
+    prov:used <http://localhost:8080/robots.txt>;
+    prov:wasInformedBy <urn:uuid:08aed841-db63-4586-ad16-3ee5ffb34e89>.
+<http://localhost:8080/id/dataset/arms-2018#metadata-text/turtle> a prov:Entity;
+    <http://www.w3.org/2000/01/rdf-schema#label> "Extracted RDF Metadata";
+    prov:generatedAtTime "2026-09-09T12:00:11.762Z"^^<http://www.w3.org/2001/XMLSchema#dateTime>;
+    prov:wasGeneratedBy <urn:uuid:bbd208b3-9094-459e-b3ed-f84df2335900>;
+    prov:value "@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>.\n@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>.\n@prefix schema: <https://schema.org/>.\n@prefix foaf: <http://xmlns.com/foaf/0.1/>.\n@prefix skos: <http://www.w3.org/2004/02/skos/core#>.\n@prefix owl: <http://www.w3.org/2002/07/owl#>.\n@prefix prov: <http://www.w3.org/ns/prov#>.\n@prefix dcat: <http://www.w3.org/ns/dcat#>.\n@prefix dcterms: <http://purl.org/dc/terms/>.\n@prefix xsd: <http://www.w3.org/2001/XMLSchema#>.\n\n<http://localhost:8080/id/dataset/arms-2018> a schema:Dataset, dcat:Dataset;\n    schema:conformsTo <http://localhost:8080/id/profile/marine-ecological-baseline-profile>;\n    dcterms:conformsTo <http://localhost:8080/id/profile/marine-ecological-baseline-profile>;\n    schema:name \"ARMS 2018 dataset on long-term monitoring and biodiversity assessment of invasive and indigenous hard-bottom communities\";\n    dcterms:title \"ARMS 2018 dataset on long-term monitoring and biodiversity assessment of invasive and indigenous hard-bottom communities\";\n    schema:description \"Initial raw community monitoring dataset from autonomous reef monitoring structures deployed on artificial hard substrates along the Belgian coastline in 2018.\";\n    dcterms:description \"Initial raw community monitoring dataset from autonomous reef monitoring structures deployed on artificial hard substrates along the Belgian coastline in 2018.\";\n    dcterms:identifier \"https://doi.org/10.14284/412\";\n    dcterms:license <https://creativecommons.org/licenses/by/4.0/>;\n    schema:name \"Raw ARMS 2018 Ecological Baseline\";\n    schema:creator <http://localhost:8080/id/person/katrina>, <http://localhost:8080/id/person/marc>;\n    schema:publisher <http://localhost:8080/id/institute/vliz>;\n    prov:wasGeneratedBy <http://localhost:8080/id/project/maregraph>;\n    owl:sameAs <https://marineinfo.org/id/dataset/6405>;\n    dcat:distribution <http://localhost:8080/data/arms-2018-samples.csv>.\n<http://localhost:8080/data/arms-2018-samples.csv> a dcat:Distribution;\n    dcat:accessURL <http://localhost:8080/data/arms-2018-samples.csv>;\n    dcat:mediaType \"text/csv\";\n    dcterms:format \"CSV\";\n    dcterms:title \"Community Ecology Sampling Matrix (CSV)\";\n    dcat:byteSize 18432.\n";
+    prov:wasDerivedFrom <http://localhost:8080/id/dataset/arms-2018>.
+_:n3-11 a prov:Derivation;
+    prov:entity <http://localhost:8080/id/dataset/arms-2018>;
+    prov:hadActivity <urn:uuid:bbd208b3-9094-459e-b3ed-f84df2335900>;
+    prov:hadPlan <https://www.rfc-editor.org/rfc/rfc9110#section-12>.
+<http://localhost:8080/id/dataset/arms-2018#metadata-text/turtle> prov:qualifiedDerivation _:n3-11.
+<http://localhost:8080/id/dataset/arms-2018#metadata-application/ld+json> a prov:Entity;
+    <http://www.w3.org/2000/01/rdf-schema#label> "Extracted RDF Metadata";
+    prov:generatedAtTime "2026-09-09T12:00:11.774Z"^^<http://www.w3.org/2001/XMLSchema#dateTime>;
+    prov:wasGeneratedBy <urn:uuid:bbd208b3-9094-459e-b3ed-f84df2335900>;
+    prov:value "{\n  \"@context\": {\n    \"rdfs\": \"http://www.w3.org/2000/01/rdf-schema#\",\n    \"schema\": \"https://schema.org/\",\n    \"foaf\": \"http://xmlns.com/foaf/0.1/\",\n    \"skos\": \"http://www.w3.org/2004/02/skos/core#\",\n    \"owl\": \"http://www.w3.org/2002/07/owl#\",\n    \"prov\": \"http://www.w3.org/ns/prov#\",\n    \"dcat\": \"http://www.w3.org/ns/dcat#\",\n    \"dcterms\": \"http://purl.org/dc/terms/\",\n    \"xsd\": \"http://www.w3.org/2001/XMLSchema#\"\n  },\n  \"@id\": \"http://localhost:8080/id/dataset/arms-2018\",\n  \"@type\": \"schema:Dataset\",\n  \"schema:name\": \"Raw ARMS 2018 Ecological Baseline\",\n  \"schema:description\": \"Initial raw community monitoring dataset from autonomous reef monitoring structures deployed on artificial hard substrates along the Belgian coastline in 2018.\",\n  \"schema:identifier\": \"https://doi.org/10.14284/412\",\n  \"schema:license\": \"https://creativecommons.org/licenses/by/4.0/\",\n  \"schema:conformsTo\": {\n    \"@id\": \"http://localhost:8080/id/profile/marine-ecological-baseline-profile\"\n  },\n  \"dcterms:conformsTo\": {\n    \"@id\": \"http://localhost:8080/id/profile/marine-ecological-baseline-profile\"\n  },\n  \"schema:creator\": [\n    {\n      \"@id\": \"http://localhost:8080/id/person/katrina\"\n    },\n    {\n      \"@id\": \"http://localhost:8080/id/person/marc\"\n    }\n  ],\n  \"schema:publisher\": {\n    \"@id\": \"http://localhost:8080/id/institute/vliz\"\n  },\n  \"prov:wasGeneratedBy\": {\n    \"@id\": \"http://localhost:8080/id/project/maregraph\"\n  },\n  \"owl:sameAs\": {\n    \"@id\": \"https://marineinfo.org/id/dataset/6405\"\n  },\n  \"dcat:distribution\": [\n    {\n      \"@type\": \"dcat:Distribution\",\n      \"@id\": \"http://localhost:8080/data/arms-2018-samples.csv\",\n      \"dcat:accessURL\": \"http://localhost:8080/data/arms-2018-samples.csv\",\n      \"dcat:mediaType\": \"text/csv\",\n      \"dcterms:format\": \"CSV\",\n      \"dcterms:title\": \"Community Ecology Sampling Matrix (CSV)\",\n      \"dcterms:description\": \"Morphological biomass, dry weight, and dominant taxon records per plate layer.\",\n      \"dcat:byteSize\": 18432\n    }\n  ]\n}";
+    prov:wasDerivedFrom <http://localhost:8080/id/dataset/arms-2018>.
+_:n3-12 a prov:Derivation;
+    prov:entity <http://localhost:8080/id/dataset/arms-2018>;
+    prov:hadActivity <urn:uuid:bbd208b3-9094-459e-b3ed-f84df2335900>;
+    prov:hadPlan <https://www.rfc-editor.org/rfc/rfc9110#section-12>.
+<http://localhost:8080/id/dataset/arms-2018#metadata-application/ld+json> prov:qualifiedDerivation _:n3-12.
+<http://localhost:8080/id/dataset/arms-2018#metadata-application/rdf+xml> a prov:Entity;
+    <http://www.w3.org/2000/01/rdf-schema#label> "Extracted RDF Metadata";
+    prov:generatedAtTime "2026-09-09T12:00:11.782Z"^^<http://www.w3.org/2001/XMLSchema#dateTime>;
+    prov:wasGeneratedBy <urn:uuid:bbd208b3-9094-459e-b3ed-f84df2335900>;
+    prov:value "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\"\n         xmlns:rdfs=\"http://www.w3.org/2000/01/rdf-schema#\"\n         xmlns:schema=\"https://schema.org/\"\n         xmlns:foaf=\"http://xmlns.com/foaf/0.1/\"\n         xmlns:skos=\"http://www.w3.org/2004/02/skos/core#\"\n         xmlns:owl=\"http://www.w3.org/2002/07/owl#\"\n         xmlns:prov=\"http://www.w3.org/ns/prov#\"\n         xmlns:dcat=\"http://www.w3.org/ns/dcat#\"\n         xmlns:dcterms=\"http://purl.org/dc/terms/\">\n  <rdf:Description rdf:about=\"http://localhost:8080/id/dataset/arms-2018\">\n    <rdf:type rdf:resource=\"https://schema.org/Dataset\"/>\n    <rdf:type rdf:resource=\"http://www.w3.org/ns/dcat#Dataset\"/>\n    <schema:name>ARMS 2018 dataset on long-term monitoring and biodiversity assessment of invasive and indigenous hard-bottom communities</schema:name>\n    <dcterms:title>ARMS 2018 dataset on long-term monitoring and biodiversity assessment of invasive and indigenous hard-bottom communities</dcterms:title>\n    <schema:description>Initial raw community monitoring dataset from autonomous reef monitoring structures deployed on artificial hard substrates along the Belgian coastline in 2018.</schema:description>\n    <dcterms:description>Initial raw community monitoring dataset from autonomous reef monitoring structures deployed on artificial hard substrates along the Belgian coastline in 2018.</dcterms:description>\n    <schema:conformsTo rdf:resource=\"http://localhost:8080/id/profile/marine-ecological-baseline-profile\"/>\n    <dcterms:conformsTo rdf:resource=\"http://localhost:8080/id/profile/marine-ecological-baseline-profile\"/>\n    <schema:name>Raw ARMS 2018 Ecological Baseline</schema:name>\n    <schema:creator rdf:resource=\"http://localhost:8080/id/person/katrina\"/>\n    <schema:creator rdf:resource=\"http://localhost:8080/id/person/marc\"/>\n    <schema:publisher rdf:resource=\"http://localhost:8080/id/institute/vliz\"/>\n    <prov:wasGeneratedBy rdf:resource=\"http://localhost:8080/id/project/maregraph\"/>\n    <owl:sameAs rdf:resource=\"https://marineinfo.org/id/dataset/6405\"/>\n    <dcat:distribution>\n      <dcat:Distribution rdf:about=\"http://localhost:8080/data/arms-2018-samples.csv\">\n        <dcat:accessURL rdf:resource=\"http://localhost:8080/data/arms-2018-samples.csv\"/>\n        <dcat:mediaType>text/csv</dcat:mediaType>\n        <dcterms:format>CSV</dcterms:format>\n        <dcterms:title>Community Ecology Sampling Matrix (CSV)</dcterms:title>\n      </dcat:Distribution>\n    </dcat:distribution>\n  </rdf:Description>\n</rdf:RDF>\n";
+    prov:wasDerivedFrom <http://localhost:8080/id/dataset/arms-2018>.
+_:n3-13 a prov:Derivation;
+    prov:entity <http://localhost:8080/id/dataset/arms-2018>;
+    prov:hadActivity <urn:uuid:bbd208b3-9094-459e-b3ed-f84df2335900>;
+    prov:hadPlan <https://www.rfc-editor.org/rfc/rfc9110#section-12>.
+<http://localhost:8080/id/dataset/arms-2018#metadata-application/rdf+xml> prov:qualifiedDerivation _:n3-13.
+<http://localhost:8080/id/dataset/arms-2018.linkset.json> a prov:Entity;
+    prov:wasDerivedFrom <http://localhost:8080/id/dataset/arms-2018>.
+_:n3-14 a prov:Derivation;
+    prov:entity <http://localhost:8080/id/dataset/arms-2018>;
+    prov:hadActivity <urn:uuid:d5a36e5f-4d59-4a81-b26a-9f803c7283b9>;
+    prov:hadPlan <https://www.rfc-editor.org/rfc/rfc9264>.
+<http://localhost:8080/id/dataset/arms-2018.linkset.json> prov:qualifiedDerivation _:n3-14.
+<http://localhost:8080/id/dataset/arms-2018.ttl> a prov:Entity;
+    prov:wasDerivedFrom <http://localhost:8080/id/dataset/arms-2018.linkset.json>.
+_:n3-15 a prov:Derivation;
+    prov:entity <http://localhost:8080/id/dataset/arms-2018.linkset.json>;
+    prov:hadActivity <urn:uuid:d5a36e5f-4d59-4a81-b26a-9f803c7283b9>;
+    prov:hadPlan <https://www.rfc-editor.org/rfc/rfc9264>.
+<http://localhost:8080/id/dataset/arms-2018.ttl> prov:qualifiedDerivation _:n3-15;
+    prov:wasDerivedFrom <http://localhost:8080/id/dataset/arms-2018>.
+_:n3-16 a prov:Derivation;
+    prov:entity <http://localhost:8080/id/dataset/arms-2018>;
+    prov:hadActivity <urn:uuid:4d32f49f-cd43-4de9-9605-847fc0d29835>;
+    prov:hadPlan <https://www.w3.org/TR/html5/>.
+<http://localhost:8080/id/dataset/arms-2018.ttl> prov:qualifiedDerivation _:n3-16.
+<http://localhost:8080/id/dataset/arms-2018#metadata> a prov:Entity;
+    <http://www.w3.org/2000/01/rdf-schema#label> "Extracted RDF Metadata";
+    prov:generatedAtTime "2026-09-09T12:00:11.832Z"^^<http://www.w3.org/2001/XMLSchema#dateTime>;
+    prov:wasGeneratedBy <urn:uuid:c6b503b2-696f-4a6a-a148-0ecfa23839f2>;
+    prov:value "@prefix prof: <http://www.w3.org/ns/dx/prof/> .\n@prefix dcterms: <http://purl.org/dc/terms/> .\n@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .\n@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .\n\n<http://localhost:8080/id/profile/marine-ecological-baseline-profile> a prof:Profile ;\n    rdfs:label \"Marine Ecological Baseline Composite Profile\" ;\n    dcterms:title \"Marine Ecological Baseline Composite Profile\" ;\n    dcterms:description \"Composite profile for long-term marine community monitoring datasets (such as ARMS-2018). Composes Schema.org, DCAT-3, and Darwin Core profiles.\" ;\n    dcterms:publisher \"Flanders Marine Institute (VLIZ) Open Science\" ;\n    prof:isProfileOf <https://www.w3.org/TR/dx-prof/> ;\n    dcterms:hasPart <http://localhost:8080/id/profile/schema-dataset-profile>,\n        <http://localhost:8080/id/profile/dcat3-dataset-profile>,\n        <http://localhost:8080/id/profile/darwin-core-occurrence-profile> ;\n    prof:hasResource [\n        a prof:ResourceDescriptor ;\n        rdfs:label \"SHACL Validation Shape\" ;\n        prof:hasRole <http://www.w3.org/ns/dx/prof/role/validation> ;\n        prof:hasArtifact <http://localhost:8080/id/profile/marine-ecological-baseline-profile.ttl> ;\n        dcterms:format \"text/turtle\"\n    ] .\n\n# --- SHACL Validation Shape ---\n@prefix sh: <http://www.w3.org/ns/shacl#> .\n@prefix vliz: <https://marineinfo.org/profiles/> .\n\nvliz:MarineEcologicalShape\n    a sh:NodeShape ;\n    sh:and (\n        <https://schema.org/DatasetShape>\n        <http://www.w3.org/ns/dcat#DatasetShape>\n        <http://rs.tdwg.org/dwc/terms/OccurrenceShape>\n    ) .";
+    prov:wasDerivedFrom <http://localhost:8080/id/profile/marine-ecological-baseline-profile>.
+_:n3-17 a prov:Derivation;
+    prov:entity <http://localhost:8080/id/profile/marine-ecological-baseline-profile>;
+    prov:hadActivity <urn:uuid:c6b503b2-696f-4a6a-a148-0ecfa23839f2>;
+    prov:hadPlan <http://www.openarchives.org/rs/1.1/resourcesync>.
+<http://localhost:8080/id/dataset/arms-2018#metadata> prov:qualifiedDerivation _:n3-17.
+<http://localhost:8080/id/dataset/arms-2018.jsonld> a prov:Entity;
+    prov:wasDerivedFrom <http://localhost:8080/id/dataset/arms-2018.linkset.json>.
+_:n3-18 a prov:Derivation;
+    prov:entity <http://localhost:8080/id/dataset/arms-2018.linkset.json>;
+    prov:hadActivity <urn:uuid:d5a36e5f-4d59-4a81-b26a-9f803c7283b9>;
+    prov:hadPlan <https://www.rfc-editor.org/rfc/rfc9264>.
+<http://localhost:8080/id/dataset/arms-2018.jsonld> prov:qualifiedDerivation _:n3-18;
+    prov:wasDerivedFrom <http://localhost:8080/id/dataset/arms-2018>.
+_:n3-19 a prov:Derivation;
+    prov:entity <http://localhost:8080/id/dataset/arms-2018>;
+    prov:hadActivity <urn:uuid:4d32f49f-cd43-4de9-9605-847fc0d29835>;
+    prov:hadPlan <https://www.w3.org/TR/html5/>.
+<http://localhost:8080/id/dataset/arms-2018.jsonld> prov:qualifiedDerivation _:n3-19.
+<http://localhost:8080/id/dataset/arms-2018.rdf> a prov:Entity;
+    prov:wasDerivedFrom <http://localhost:8080/id/dataset/arms-2018.linkset.json>.
+_:n3-20 a prov:Derivation;
+    prov:entity <http://localhost:8080/id/dataset/arms-2018.linkset.json>;
+    prov:hadActivity <urn:uuid:d5a36e5f-4d59-4a81-b26a-9f803c7283b9>;
+    prov:hadPlan <https://www.rfc-editor.org/rfc/rfc9264>.
+<http://localhost:8080/id/dataset/arms-2018.rdf> prov:qualifiedDerivation _:n3-20;
+    prov:wasDerivedFrom <http://localhost:8080/id/dataset/arms-2018>.
+_:n3-21 a prov:Derivation;
+    prov:entity <http://localhost:8080/id/dataset/arms-2018>;
+    prov:hadActivity <urn:uuid:4d32f49f-cd43-4de9-9605-847fc0d29835>;
+    prov:hadPlan <https://www.w3.org/TR/html5/>.
+<http://localhost:8080/id/dataset/arms-2018.rdf> prov:qualifiedDerivation _:n3-21.
+<http://localhost:8080/id/dataset/arms-2018> prov:wasDerivedFrom <http://localhost:8080/id/dataset/arms-2018>.
+_:n3-22 a prov:Derivation;
+    prov:entity <http://localhost:8080/id/dataset/arms-2018>;
+    prov:hadActivity <urn:uuid:02e3c7bd-aae6-4d09-a63d-062972e38f12>;
+    prov:hadPlan <https://www.rfc-editor.org/rfc/rfc9264>.
+<http://localhost:8080/id/dataset/arms-2018> prov:qualifiedDerivation _:n3-22.
+<http://localhost:8080/robots.txt> a prov:Entity;
+    prov:wasDerivedFrom <http://localhost:8080/id/dataset/arms-2018>.
+_:n3-23 a prov:Derivation;
+    prov:entity <http://localhost:8080/id/dataset/arms-2018>;
+    prov:hadActivity <urn:uuid:08aed841-db63-4586-ad16-3ee5ffb34e89>;
+    prov:hadPlan <https://www.rfc-editor.org/rfc/rfc9309>.
+<http://localhost:8080/robots.txt> prov:qualifiedDerivation _:n3-23.
+<http://localhost:8080/sitemap-index.xml> a prov:Entity;
+    prov:wasDerivedFrom <http://localhost:8080/robots.txt>.
+_:n3-24 a prov:Derivation;
+    prov:entity <http://localhost:8080/robots.txt>;
+    prov:hadActivity <urn:uuid:c6b503b2-696f-4a6a-a148-0ecfa23839f2>;
+    prov:hadPlan <http://www.openarchives.org/rs/1.1/resourcesync>.
+<http://localhost:8080/sitemap-index.xml> prov:qualifiedDerivation _:n3-24.
+<http://localhost:8080/sitemap.xml> a prov:Entity;
+    prov:wasDerivedFrom <http://localhost:8080/robots.txt>.
+_:n3-25 a prov:Derivation;
+    prov:entity <http://localhost:8080/robots.txt>;
+    prov:hadActivity <urn:uuid:c6b503b2-696f-4a6a-a148-0ecfa23839f2>;
+    prov:hadPlan <http://www.openarchives.org/rs/1.1/resourcesync>.
+<http://localhost:8080/sitemap.xml> prov:qualifiedDerivation _:n3-25.
+<http://localhost:8080/id/profile/marine-ecological-baseline-profile> a prov:Entity;
+    prov:wasDerivedFrom <http://localhost:8080/sitemap.xml>.
+_:n3-26 a prov:Derivation;
+    prov:entity <http://localhost:8080/sitemap.xml>;
+    prov:hadActivity <urn:uuid:c6b503b2-696f-4a6a-a148-0ecfa23839f2>;
+    prov:hadPlan <http://www.openarchives.org/rs/1.1/resourcesync>.
+<http://localhost:8080/id/profile/marine-ecological-baseline-profile> prov:qualifiedDerivation _:n3-26.
+<http://localhost:8080/sitemap-datasets.xml> a prov:Entity;
+    prov:wasDerivedFrom <http://localhost:8080/robots.txt>.
+_:n3-27 a prov:Derivation;
+    prov:entity <http://localhost:8080/robots.txt>;
+    prov:hadActivity <urn:uuid:c6b503b2-696f-4a6a-a148-0ecfa23839f2>;
+    prov:hadPlan <http://www.openarchives.org/rs/1.1/resourcesync>.
+<http://localhost:8080/sitemap-datasets.xml> prov:qualifiedDerivation _:n3-27.
+<http://localhost:8080/sitemap-profiles.xml> a prov:Entity;
+    prov:wasDerivedFrom <http://localhost:8080/robots.txt>.
+_:n3-28 a prov:Derivation;
+    prov:entity <http://localhost:8080/robots.txt>;
+    prov:hadActivity <urn:uuid:c6b503b2-696f-4a6a-a148-0ecfa23839f2>;
+    prov:hadPlan <http://www.openarchives.org/rs/1.1/resourcesync>.
+<http://localhost:8080/sitemap-profiles.xml> prov:qualifiedDerivation _:n3-28.
+<http://localhost:8080/sitemap-catalog.xml> a prov:Entity;
+    prov:wasDerivedFrom <http://localhost:8080/robots.txt>.
+_:n3-29 a prov:Derivation;
+    prov:entity <http://localhost:8080/robots.txt>;
+    prov:hadActivity <urn:uuid:c6b503b2-696f-4a6a-a148-0ecfa23839f2>;
+    prov:hadPlan <http://www.openarchives.org/rs/1.1/resourcesync>.
+<http://localhost:8080/sitemap-catalog.xml> prov:qualifiedDerivation _:n3-29.
+<http://localhost:8080/api/observations/v1/sitemap.xml> a prov:Entity;
+    prov:wasDerivedFrom <http://localhost:8080/robots.txt>.
+_:n3-30 a prov:Derivation;
+    prov:entity <http://localhost:8080/robots.txt>;
+    prov:hadActivity <urn:uuid:c6b503b2-696f-4a6a-a148-0ecfa23839f2>;
+    prov:hadPlan <http://www.openarchives.org/rs/1.1/resourcesync>.
+<http://localhost:8080/api/observations/v1/sitemap.xml> prov:qualifiedDerivation _:n3-30.
+<http://localhost:8080/id/dataset/arms-2018> rs:ln _:n3-31.
+_:n3-31 a rs:ln;
+    rs:rel "describes";
+    rs:href <http://localhost:8080/id/dataset/arms-2018>.
+<http://localhost:8080/id/dataset/arms-2018> rs:ln _:n3-32.
+_:n3-32 a rs:ln;
+    rs:rel "cite-as";
+    rs:href <http://localhost:8080/doi/10.14284/412>.
+<http://localhost:8080/id/dataset/arms-2018> rs:ln _:n3-33.
+_:n3-33 a rs:ln;
+    rs:rel "profile";
+    rs:href <http://localhost:8080/id/profile/marine-ecological-baseline-profile>.
+<http://localhost:8080/id/dataset/arms-2018> rs:ln _:n3-34.
+_:n3-34 a rs:ln;
+    rs:rel "type";
+    rs:href <https://schema.org/Dataset>.
+<http://localhost:8080/id/dataset/arms-2018> rs:ln _:n3-35.
+_:n3-35 a rs:ln;
+    rs:rel "linkset";
+    rs:href <http://localhost:8080/id/dataset/arms-2018.linkset.json>;
+    rs:type "application/linkset+json".

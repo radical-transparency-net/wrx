@@ -12,14 +12,28 @@ export interface SitemapUrlEntry {
   links: SitemapLink[];
 }
 
+export interface SitemapIndexEntry {
+  loc: string;
+  links: SitemapLink[];
+}
+
 export interface SitemapParsedResult {
   isIndex: boolean;
   sitemapUrls: string[];
+  sitemapEntries?: SitemapIndexEntry[];
   matchedUrls: SitemapUrlEntry[];
 }
 
+function normalizeRelToken(token: string): string {
+  const trimmed = token.trim();
+  if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed)) {
+    return trimmed;
+  }
+  return trimmed.toLowerCase();
+}
+
 /**
- * Extracts links (<xhtml:link> and <rs:ln>) from a <url> block.
+ * Extracts links (<xhtml:link> and <rs:ln>) from a <url> or <sitemap> block.
  */
 function extractLinksFromUrlBlock(urlBlock: string, baseUri: string): SitemapLink[] {
   const links: SitemapLink[] = [];
@@ -40,7 +54,7 @@ function extractLinksFromUrlBlock(urlBlock: string, baseUri: string): SitemapLin
     if (!rawHref) continue;
 
     const rawRel = (relMatch ? relMatch[1] ?? relMatch[2] ?? relMatch[3] : '')?.trim() || '';
-    const relTokens = rawRel.toLowerCase().split(/\s+/).filter(Boolean);
+    const relTokens = rawRel.split(/\s+/).map(normalizeRelToken).filter(Boolean);
 
     const link: SitemapLink = {
       rel: relTokens,
@@ -82,6 +96,7 @@ export function parseSitemapXml(
   // 1. Check if <sitemapindex>
   if (/<sitemapindex\b/i.test(cleanXml)) {
     const sitemapUrls: string[] = [];
+    const sitemapEntries: SitemapIndexEntry[] = [];
     const sitemapBlockRegex = /<sitemap\b[^>]*>([\s\S]*?)<\/sitemap>/gi;
     let sitemapMatch: RegExpExecArray | null;
 
@@ -91,7 +106,12 @@ export function parseSitemapXml(
       if (locMatch && locMatch[1]) {
         const rawLoc = locMatch[1].trim();
         if (rawLoc) {
-          sitemapUrls.push(resolveRelativeUrl(rawLoc, baseUri));
+          const resolvedLoc = resolveRelativeUrl(rawLoc, baseUri);
+          sitemapUrls.push(resolvedLoc);
+          sitemapEntries.push({
+            loc: resolvedLoc,
+            links: extractLinksFromUrlBlock(block, baseUri),
+          });
         }
       }
     }
@@ -99,6 +119,7 @@ export function parseSitemapXml(
     return {
       isIndex: true,
       sitemapUrls,
+      sitemapEntries,
       matchedUrls: [],
     };
   }

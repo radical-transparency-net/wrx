@@ -11,6 +11,14 @@ export interface LinksetEntry {
   [key: string]: any;
 }
 
+function normalizeRelToken(token: string): string {
+  const trimmed = token.trim();
+  if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed)) {
+    return trimmed;
+  }
+  return trimmed.toLowerCase();
+}
+
 /**
  * Parses an RFC 9264 JSON Linkset (`application/linkset+json`).
  */
@@ -57,7 +65,7 @@ export function parseLinksetJson(
         }
 
         const resolvedHref = resolveRelativeUrl(target.href, baseUri);
-        const relTokens = key.toLowerCase().split(/\s+/).filter(Boolean);
+        const relTokens = key.split(/\s+/).map(normalizeRelToken).filter(Boolean);
 
         const entry: LinksetEntry = {
           anchor: resolvedAnchor,
@@ -94,7 +102,7 @@ export function parseLinksetText(
   const webLinks = parseRfc8288LinkHeader(textContent, baseUri);
   return webLinks.map((link) => {
     const anchor = link.anchor ? resolveRelativeUrl(link.anchor, baseUri) : baseUri;
-    return {
+    const entry: LinksetEntry = {
       anchor,
       href: link.uri,
       rel: link.rel,
@@ -102,6 +110,12 @@ export function parseLinksetText(
       profile: link.profile,
       title: link.title,
     };
+    for (const [k, v] of Object.entries(link)) {
+      if (!['uri', 'rel', 'type', 'profile', 'anchor', 'title'].includes(k)) {
+        entry[k] = v;
+      }
+    }
+    return entry;
   });
 }
 

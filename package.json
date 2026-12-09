@@ -1,7 +1,7 @@
 {
   "name": "wrx",
   "version": "0.1.0",
-  "description": "Bun TypeScript module for web resource extraction and RDF metadata discovery using cascading strategies.",
+  "description": "Bun TypeScript module for web resource extraction, RFC 9264 linkset inspection, and rtwl RDF discovery aligned with Radical Transparency Linkset Usage Patterns (RT-P01 to RT-P10).",
   "module": "./wrx.js",
   "types": "./wrx.ts",
   "bin": {
@@ -34,6 +34,11 @@
     "linked-data",
     "metadata",
     "signposting",
+    "radical-transparency",
+    "linkset",
+    "rtwl",
+    "rfc9264",
+    "rfc8288",
     "bun",
     "typescript"
   ],

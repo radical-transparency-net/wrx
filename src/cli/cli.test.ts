@@ -140,7 +140,7 @@ describe('CLI Runner Integration', () => {
     }
   });
 
-  test('writes modeled link relations with rs:ln under openarchives.org/rs/terms/ to file', async () => {
+  test('writes reified link relations with rtwl:WebLink under w3id.org/rt/ns/weblink# to file', async () => {
     const URI = 'https://cli.example.org/links-test';
     const TURTLE = '@prefix ex: <https://example.org/> . ex:s ex:p ex:o .';
     const outputFile = 'test-cli-links-output.ttl';
@@ -162,14 +162,42 @@ describe('CLI Runner Integration', () => {
     try {
       await captureCliOutput(['--extend-links', '-o', outputFile, URI]);
       const fileContent = await Bun.file(outputFile).text();
-      expect(fileContent).toContain('rs:ln');
-      expect(fileContent).toContain('rs:rel');
-      expect(fileContent).toContain('rs:href');
-      expect(fileContent).toContain(`<${URI}> rs:ln`);
+      expect(fileContent).toContain('@prefix rtwl: <https://w3id.org/rt/ns/weblink#>');
+      expect(fileContent).toContain('rtwl:WebLink');
+      expect(fileContent).toContain('rtwl:anchor');
+      expect(fileContent).toContain('rtwl:rel');
+      expect(fileContent).toContain('rtwl:href');
+      expect(fileContent).not.toContain('rs:ln');
       expect(fileContent).not.toContain('xhtml:link');
     } finally {
       await Bun.file(outputFile).delete().catch(() => undefined);
     }
+  });
+
+  test('prints rtwl:WebLink Turtle to stdout with --extend-links', async () => {
+    const URI = 'https://cli.example.org/links-stdout';
+    const TURTLE = '@prefix ex: <https://example.org/> . ex:s ex:p ex:o .';
+
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url === URI) {
+        return new Response(TURTLE, {
+          status: 200,
+          headers: {
+            'content-type': 'text/turtle',
+            'link': '<https://cli.example.org/resource.ttl>; rel="alternate"; type="text/turtle"; profile="https://example.org/p1"',
+          },
+        });
+      }
+      return new Response('Not found', { status: 404 });
+    }) as typeof fetch;
+
+    const { logs } = await captureCliOutput(['--extend-links', URI]);
+    const stdout = logs.join('\n');
+    expect(stdout).toContain('@prefix rtwl: <https://w3id.org/rt/ns/weblink#> .');
+    expect(stdout).toContain('[] a rtwl:WebLink ;');
+    expect(stdout).toContain('rtwl:key "profile" ;');
+    expect(stdout).toContain('rtwl:value <https://example.org/p1>');
   });
 
   test('runs with -a and executes exhaustive discovery', async () => {

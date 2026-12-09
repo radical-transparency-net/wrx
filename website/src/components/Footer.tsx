@@ -1,5 +1,6 @@
 import React from 'react';
 import { ExternalLink, GitFork } from 'lucide-react';
+import { RT_PATTERNS, RT_SITE_URL, RT_SPEC_URL, RTWL_NS } from '../../../src/core/constants';
 
 export default function Footer() {
   return (
@@ -7,7 +8,7 @@ export default function Footer() {
       role="contentinfo"
       style={{
         borderTop: '1px solid var(--border-subtle)',
-        background: 'oklch(0.09 0.015 260)',
+        background: 'var(--bg-surface)',
         padding: '56px 0 36px',
         marginTop: 'auto',
       }}
@@ -29,7 +30,7 @@ export default function Footer() {
                   width: '24px',
                   height: '24px',
                   borderRadius: 'var(--radius-xs)',
-                  background: 'var(--bg-surface)',
+                  background: 'var(--bg-subtle)',
                   border: '1px solid var(--border-default)',
                   display: 'flex',
                   alignItems: 'center',
@@ -37,9 +38,9 @@ export default function Footer() {
                 }}
               >
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                  <circle cx="6" cy="18" r="3" stroke="var(--accent-emerald)" fill="oklch(0.72 0.19 155 / 20%)" />
-                  <circle cx="12" cy="6" r="3" stroke="var(--accent-cyan)" fill="oklch(0.78 0.14 210 / 20%)" />
-                  <circle cx="18" cy="18" r="3" stroke="var(--accent-violet)" fill="oklch(0.70 0.18 280 / 20%)" />
+                  <circle cx="6" cy="18" r="3" stroke="var(--accent-emerald)" fill="rgba(52, 211, 153, 0.2)" />
+                  <circle cx="12" cy="6" r="3" stroke="var(--accent-cyan)" fill="rgba(56, 189, 248, 0.2)" />
+                  <circle cx="18" cy="18" r="3" stroke="var(--accent-violet)" fill="rgba(129, 140, 248, 0.2)" />
                 </svg>
               </div>
               <span style={{ fontSize: '1.15rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: 'var(--text-primary)' }}>
@@ -50,11 +51,20 @@ export default function Footer() {
               </span>
             </div>
             <p style={{ color: 'var(--text-secondary)', fontSize: '0.84rem', lineHeight: 1.6 }}>
-              Zero-configuration Linked Open Data discovery and cascading RDF extraction adhering to IETF RFCs and W3C specifications.
+              Part of the{' '}
+              <a
+                href={RT_SITE_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ color: 'var(--accent-cyan)', textDecoration: 'none' }}
+              >
+                Radical Transparency Network
+              </a>
+              . Zero-configuration Linked Open Data discovery and <code className="text-mono">rtwl:</code> linkset extraction.
             </p>
           </div>
 
-          {/* Column 2: Web Standards */}
+          {/* Column 2: Radical Transparency Specifications */}
           <div>
             <h4
               style={{
@@ -66,12 +76,74 @@ export default function Footer() {
                 letterSpacing: '0.05em',
               }}
             >
-              IETF & W3C Specifications
+              Radical Transparency &amp; Specs
             </h4>
             <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '0.84rem' }}>
               <li>
                 <a
-                  href="https://www.rfc-editor.org/rfc/rfc9264"
+                  href={RT_SITE_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ color: 'var(--text-secondary)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+                >
+                  <span>Radical Transparency Portal</span>
+                  <ExternalLink size={12} style={{ opacity: 0.5 }} aria-hidden="true" />
+                </a>
+              </li>
+              <li>
+                <a
+                  href={RT_SPEC_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ color: 'var(--text-secondary)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+                >
+                  <span>Linkset Usage Patterns (RT-P01–P10)</span>
+                  <ExternalLink size={12} style={{ opacity: 0.5 }} aria-hidden="true" />
+                </a>
+              </li>
+              <li>
+                <a
+                  href={RT_PATTERNS.MAPPING_RDF}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ color: 'var(--text-secondary)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+                >
+                  <span>Mapping Linksets to RDF Triples</span>
+                  <ExternalLink size={12} style={{ opacity: 0.5 }} aria-hidden="true" />
+                </a>
+              </li>
+              <li>
+                <a
+                  href={RTWL_NS}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ color: 'var(--text-secondary)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+                >
+                  <span>rtwl: Web Linking Vocabulary</span>
+                  <ExternalLink size={12} style={{ opacity: 0.5 }} aria-hidden="true" />
+                </a>
+              </li>
+            </ul>
+          </div>
+
+          {/* Column 3: IETF & W3C Standards */}
+          <div>
+            <h4
+              style={{
+                fontSize: '0.82rem',
+                fontWeight: 600,
+                color: 'var(--text-primary)',
+                marginBottom: '14px',
+                textTransform: 'uppercase',
+                letterSpacing: '0.05em',
+              }}
+            >
+              IETF &amp; W3C Standards
+            </h4>
+            <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '0.84rem' }}>
+              <li>
+                <a
+                  href="https://www.rfc-editor.org/info/rfc9264"
                   target="_blank"
                   rel="noopener noreferrer"
                   style={{ color: 'var(--text-secondary)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
@@ -82,23 +154,23 @@ export default function Footer() {
               </li>
               <li>
                 <a
-                  href="https://www.rfc-editor.org/rfc/rfc6596"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{ color: 'var(--text-secondary)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
-                >
-                  <span>RFC 6596 (rel="self")</span>
-                  <ExternalLink size={12} style={{ opacity: 0.5 }} aria-hidden="true" />
-                </a>
-              </li>
-              <li>
-                <a
-                  href="https://www.rfc-editor.org/rfc/rfc8288"
+                  href="https://www.rfc-editor.org/info/rfc8288"
                   target="_blank"
                   rel="noopener noreferrer"
                   style={{ color: 'var(--text-secondary)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
                 >
                   <span>RFC 8288 (Web Linking)</span>
+                  <ExternalLink size={12} style={{ opacity: 0.5 }} aria-hidden="true" />
+                </a>
+              </li>
+              <li>
+                <a
+                  href="https://www.rfc-editor.org/info/rfc9727"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ color: 'var(--text-secondary)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+                >
+                  <span>RFC 9727 (api-catalog)</span>
                   <ExternalLink size={12} style={{ opacity: 0.5 }} aria-hidden="true" />
                 </a>
               </li>
@@ -116,28 +188,6 @@ export default function Footer() {
             </ul>
           </div>
 
-          {/* Column 3: Patterns */}
-          <div>
-            <h4
-              style={{
-                fontSize: '0.82rem',
-                fontWeight: 600,
-                color: 'var(--text-primary)',
-                marginBottom: '14px',
-                textTransform: 'uppercase',
-                letterSpacing: '0.05em',
-              }}
-            >
-              Architectural Foundations
-            </h4>
-            <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '0.84rem' }}>
-              <li style={{ color: 'var(--text-muted)' }}>EOSC RT-P06 (Radical Transparency)</li>
-              <li style={{ color: 'var(--text-muted)' }}>FAIR Signposting Level 2</li>
-              <li style={{ color: 'var(--text-muted)' }}>ResourceSync Discovery (RFC 9309)</li>
-              <li style={{ color: 'var(--text-muted)' }}>GS1 Digital Link URI Architecture</li>
-            </ul>
-          </div>
-
           {/* Column 4: Links */}
           <div>
             <h4
@@ -150,7 +200,7 @@ export default function Footer() {
                 letterSpacing: '0.05em',
               }}
             >
-              Source & License
+              Source &amp; License
             </h4>
             <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '0.84rem' }}>
               <li>
@@ -195,7 +245,7 @@ export default function Footer() {
           }}
         >
           <div>
-            © {new Date().getFullYear()} wrx. Built for the Semantic Web with Bun, TypeScript, and W3C Linked Data standards.
+            © {new Date().getFullYear()} wrx. Built for Radical Transparency with Bun, TypeScript, and W3C Linked Data standards.
           </div>
           <div>Pure client-side execution on GitHub Pages.</div>
         </div>

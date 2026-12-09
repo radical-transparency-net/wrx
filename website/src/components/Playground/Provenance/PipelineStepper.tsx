@@ -24,7 +24,7 @@ export default function PipelineStepper({
       detail: 'Initiated HTTP request with prioritized Accept headers for Linked Open Data formats.',
     },
     {
-      title: '2. Identity Resolution (RFC 6596)',
+      title: '2. Identity Resolution (RT-P03 rel="self")',
       status: 'success',
       icon: Compass,
       description:

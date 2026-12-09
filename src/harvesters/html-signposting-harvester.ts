@@ -1,11 +1,12 @@
-import type { ExtractedRDF, RDFFormat } from '../core/types';
-import type { HarvesterContext } from './types';
-import { RDF_ACCEPT, DEFAULT_USER_AGENT } from '../core/constants';
+import type { ExtractedRDF, LinkRelationOption } from '../core/types';
+import { addObservedLink, type HarvesterContext } from './types';
+import { RDF_ACCEPT, DEFAULT_USER_AGENT, RT_PATTERNS } from '../core/constants';
+import { logger } from '../core/logger';
 import { baseMime, isRDFMime } from '../core/utils';
-import { formatFromMime } from '../core/mime';
 import { parseHtmlDiscovery } from '../parsers/html-link';
+import { harvestLinksetRecursive } from './link-header-harvester';
 
-const HTML_PLAN_URI = 'https://www.w3.org/TR/html5/';
+const HTML_PLAN_URI = RT_PATTERNS.P01;
 
 export async function harvestHtmlSignposting(ctx: HarvesterContext): Promise<ExtractedRDF[]> {
   const hits: ExtractedRDF[] = [];
@@ -20,6 +21,7 @@ export async function harvestHtmlSignposting(ctx: HarvesterContext): Promise<Ext
     ctx.visitedUrls.add(targetUrl + '#html');
 
     try {
+      logger.info({ url: targetUrl, stage: 3 }, 'Stage 3: Fetching HTML for signposting %s', targetUrl);
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), ctx.timeout);
       const res = await fetch(targetUrl, {
@@ -55,6 +57,24 @@ export async function harvestHtmlSignposting(ctx: HarvesterContext): Promise<Ext
       ctx.conceptualUri = discovery.selfConceptualUri;
     }
 
+    // Record all HTML <link> elements as observed links
+    for (const link of discovery.links) {
+      const opts: LinkRelationOption[] = [];
+      if (link.type) opts.push({ name: 'type', value: link.type });
+      if (link.profile) opts.push({ name: 'profile', value: link.profile });
+      for (const relToken of link.rel) {
+        addObservedLink(ctx, {
+          anchor: ctx.targetUri,
+          rel: relToken,
+          href: link.href,
+          title: link.title,
+          options: opts.length > 0 ? opts : undefined,
+          style: 'declared',
+          origin: { type: 'html', sourceUri: ctx.targetUri },
+        });
+      }
+    }
+
     // 1. Yield embedded scripts directly
     for (const embedded of discovery.embeddedRdf) {
       const outputUri = `${ctx.targetUri}#metadata-embedded-${hits.length + 1}`;
@@ -70,8 +90,15 @@ export async function harvestHtmlSignposting(ctx: HarvesterContext): Promise<Ext
       });
     }
 
-    // 2. Fetch linked metadata (<link rel="describedby"> or rel="alternate")
+    // 2. Fetch linked metadata (<link rel="describedby"> or rel="alternate") and HTML linksets
     for (const link of discovery.links) {
+      if (link.rel.includes('linkset')) {
+        const linksetRes = await harvestLinksetRecursive(link.href, ctx, actId, 0);
+        hits.push(...linksetRes.hits);
+        if (hits.length > 0 && !ctx.all) return hits;
+        continue;
+      }
+
       if (!link.rel.includes('describedby') && !link.rel.includes('alternate')) {
         continue;
       }
@@ -81,6 +108,7 @@ export async function harvestHtmlSignposting(ctx: HarvesterContext): Promise<Ext
       ctx.visitedUrls.add(linkTarget);
 
       try {
+        logger.info({ url: linkTarget, stage: 3 }, 'Stage 3: Fetching HTML signposting target %s', linkTarget);
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), ctx.timeout);
         const res = await fetch(linkTarget, {
@@ -104,12 +132,13 @@ export async function harvestHtmlSignposting(ctx: HarvesterContext): Promise<Ext
 
             hits.push({
               uri: ctx.targetUri,
-              url: linkTarget,
+              url: res.url || linkTarget,
               content: body,
               mime,
               format: mime,
               source: 'signposting-html-link',
             });
+            if (!ctx.all) return hits;
           }
         }
       } catch {

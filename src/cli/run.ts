@@ -1,68 +1,33 @@
 import type { ExtractedRDF, LinkRelationObservation, RDFOverview } from '../core/types';
+import { renderLinkRelationsRtwlTurtle } from '../core/rtwl';
 import { collectLinkRelationsForUri } from './link-relations';
-import { extractAllRDF, extractRDF, setLogLevel } from '../../wrx.ts';
+import {
+  extractAllRDF,
+  extractRDF,
+  ProvenanceTracker,
+  resolveProfileComposition,
+  setLogLevel,
+} from '../../wrx.ts';
 import { logger } from '../core/logger';
 import { getCliUsage, parseCliArgs } from './args';
 import { serializeMergedRdf, writeMergedRdfOutput, writeRdfOutput } from './output';
 
-function escapeLiteral(value: string): string {
-  return value.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
-}
-
-function isAbsoluteUri(value: string): boolean {
-  return /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(value);
-}
-
-function renderRelForTurtle(rel: string): string {
-  return isAbsoluteUri(rel) ? `<${rel}>` : `"${escapeLiteral(rel)}"`;
-}
-
-function renderLinkRelationsJson(relations: LinkRelationObservation[]): string {
-  return JSON.stringify(
-    relations.map((rel) => ({
-      anchor: rel.anchor,
-      rel: rel.rel,
-      href: rel.href,
-      origin: rel.origin,
-      options: rel.options,
-    })),
-    null,
-    2
+function mergeRelations(
+  primary: LinkRelationObservation[],
+  secondary: LinkRelationObservation[]
+): LinkRelationObservation[] {
+  const merged = [...primary];
+  const seen = new Set(
+    merged.map((r) => `${r.anchor ?? r.href}::${r.rel}::${r.href}::${r.style ?? 'declared'}`)
   );
-}
-
-function renderLinkRelationsTurtle(relations: LinkRelationObservation[]): string {
-  const lines: string[] = ['@prefix rs: <http://www.openarchives.org/rs/terms/>.', ''];
-  for (const rel of relations) {
-    const anchor = rel.anchor ?? rel.href;
-    lines.push(`<${anchor}> rs:ln [`);
-    lines.push('   a rs:ln;');
-    lines.push(`   rs:rel ${renderRelForTurtle(rel.rel)};`);
-    lines.push(`   rs:href <${rel.href}>;`);
-    if (rel.title) {
-      lines.push(`   rs:title "${escapeLiteral(rel.title)}";`);
+  for (const rel of secondary) {
+    const key = `${rel.anchor ?? rel.href}::${rel.rel}::${rel.href}::${rel.style ?? 'declared'}`;
+    if (!seen.has(key)) {
+      seen.add(key);
+      merged.push(rel);
     }
-    if (rel.hreflang) {
-      lines.push(`   rs:hreflang "${escapeLiteral(rel.hreflang)}";`);
-    }
-    if (rel.media) {
-      lines.push(`   rs:media "${escapeLiteral(rel.media)}";`);
-    }
-    for (const opt of rel.options ?? []) {
-      const optName = (opt.name ?? '').trim();
-      const optVal = (opt.value ?? '').trim();
-      if (!optName) continue;
-      if (optName.toLowerCase() === 'profile' && isAbsoluteUri(optVal)) {
-        lines.push(`   rs:profile <${optVal}>;`);
-      } else {
-        lines.push(`   rs:${optName} "${escapeLiteral(optVal)}";`);
-      }
-    }
-    lines[lines.length - 1] = lines[lines.length - 1].replace(/;$/, '');
-    lines.push('].');
-    lines.push('');
   }
-  return lines.join('\n').trimEnd();
+  return merged;
 }
 
 function collectProfileValues(relations: LinkRelationObservation[]): string[] {
@@ -148,12 +113,16 @@ export async function runWrxCli(args: string[] = process.argv.slice(2)): Promise
   let mergedDocuments: ExtractedRDF[] = [];
   let mergedRelations: LinkRelationObservation[] = [];
 
-  let overview: any = null;
+  let overview: RDFOverview | null = null;
   if (parsed.all || parsed.report) {
     overview = await extractAllRDF(url);
 
-    mergedRelations = parsed.extendLinks || parsed.profile || parsed.all || parsed.report ? await collectLinkRelationsForUri(url) : [];
-    mergedDocuments = (overview.found ?? []).filter((doc: any) => Boolean(doc));
+    const extraRelations =
+      parsed.extendLinks || parsed.profile || parsed.all || parsed.report
+        ? await collectLinkRelationsForUri(url)
+        : [];
+    mergedRelations = mergeRelations(overview.linkRelations ?? [], extraRelations);
+    mergedDocuments = (overview.found ?? []).filter((doc) => Boolean(doc));
 
     outputDocument = selectPrimaryRdf(overview);
 
@@ -171,7 +140,8 @@ export async function runWrxCli(args: string[] = process.argv.slice(2)): Promise
     outputDocument = result;
 
     if (parsed.extendLinks || parsed.profile) {
-      mergedRelations = await collectLinkRelationsForUri(url);
+      const extraRelations = await collectLinkRelationsForUri(url);
+      mergedRelations = mergeRelations(result?.linkRelations ?? [], extraRelations);
     }
 
     if (result) {
@@ -192,8 +162,31 @@ export async function runWrxCli(args: string[] = process.argv.slice(2)): Promise
     if (mergedRelations.length === 0) {
       mergedRelations = await collectLinkRelationsForUri(url);
     }
-    const profiles = collectProfileValues(mergedRelations);
-    logger.info({ profiles, count: profiles.length }, 'Profiles discovered: %d', profiles.length);
+    let composition = overview?.profileComposition;
+    if (!composition) {
+      const seedProfiles = collectProfileValues(mergedRelations);
+      if (seedProfiles.length > 0) {
+        composition = await resolveProfileComposition(seedProfiles, url, {
+          tracker: new ProvenanceTracker(url),
+          timeout: 8000,
+          visitedUrls: new Set<string>(),
+          linkRelations: mergedRelations,
+        });
+      }
+    }
+    const profiles = composition?.all ?? collectProfileValues(mergedRelations);
+    logger.info(
+      {
+        declared: composition?.declared ?? profiles,
+        inferred: composition?.inferred ?? [],
+        profiles,
+        count: profiles.length,
+      },
+      'Profiles discovered: %d (%d declared, %d inferred via RT-P02)',
+      profiles.length,
+      composition?.declared.length ?? profiles.length,
+      composition?.inferred.length ?? 0
+    );
   }
 
   try {
@@ -232,7 +225,7 @@ export async function runWrxCli(args: string[] = process.argv.slice(2)): Promise
         console.log(outputDocument.content);
       }
       if (parsed.extendLinks && mergedRelations.length > 0) {
-        console.log(renderLinkRelationsTurtle(mergedRelations));
+        console.log(renderLinkRelationsRtwlTurtle(mergedRelations));
       }
     }
   }
