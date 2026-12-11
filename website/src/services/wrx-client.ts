@@ -1,4 +1,4 @@
-import { extractAllRDF } from '../../../src/pipeline';
+import { extractRDF, extractAllRDF, extractProfileRDF } from '../../../src/pipeline';
 import { renderLinkRelationsRtwlTurtle } from '../../../src/core/rtwl';
 import { addLogListener, removeLogListener, logger, type LogEvent } from '../../../src/core/logger';
 import { RTWL_NS } from '../../../src/core/constants';
@@ -18,7 +18,34 @@ export type {
   ProfileCompositionResult,
   LogEvent,
 };
-import { Parser as N3Parser, Store as N3Store, type Quad } from 'n3';
+import { Parser as N3Parser, Store as N3Store, Writer as N3Writer, type Quad } from 'n3';
+
+export interface PlaygroundCliFlags {
+  all: boolean;
+  profile: boolean;
+  provenance: boolean;
+  extendLinks: boolean;
+  verbose: boolean;
+}
+
+export const DEFAULT_CLI_FLAGS: PlaygroundCliFlags = {
+  all: true,
+  profile: false,
+  provenance: true,
+  extendLinks: true,
+  verbose: false,
+};
+
+export function buildCliCommand(uri: string, flags: PlaygroundCliFlags): string {
+  const parts: string[] = [];
+  if (flags.all) parts.push('--all');
+  if (flags.profile) parts.push('--profile');
+  if (flags.extendLinks) parts.push('--extend-links');
+  if (flags.provenance) parts.push('-p');
+  if (flags.verbose) parts.push('-v');
+  const trimmed = uri.trim() || 'https://marineinfo.org/doc/person/38476';
+  return `bun run wrx.js ${parts.length > 0 ? parts.join(' ') + ' ' : ''}${trimmed}`;
+}
 
 export interface TabularTriple {
   id: string;
@@ -57,8 +84,14 @@ export interface ProvGraphData {
 export interface PlaygroundExecutionResult {
   overview: DiscoveryOverview;
   triples: TabularTriple[];
+  coreTriples: TabularTriple[];
+  coreTurtle: string;
+  provTriples: TabularTriple[];
+  rtwlTriples: TabularTriple[];
   turtleProv: string;
   jsonLdProv: string;
+  cliStdout: string;
+  cliFlags: PlaygroundCliFlags;
   graphData: ProvGraphData;
   trace: StrategyTraceStep[];
   matchedStage: string;
@@ -155,13 +188,18 @@ export function extractProvGraph(provStore: N3Store): ProvGraphData {
         ensureNode(s, 'agent').type = 'agent';
       } else if (o === `${PROV}Plan`) {
         ensureNode(s, 'plan').type = 'plan';
-      } else if (o === `${PROV}Entity`) {
+      } else if (
+        o === `${PROV}Entity` ||
+        o === `${PROV}Collection` ||
+        o === `${RTWL_NS}Linkset` ||
+        o === `${RTWL_NS}WebLink`
+      ) {
         ensureNode(s, 'entity');
       }
     }
   }
 
-  // Second pass: direct PROV-O edges and unwrapped qualifiedAssociation/qualifiedDerivation plans
+  // Second pass: direct PROV-O & rtwl: edges and unwrapped qualifiedAssociation/qualifiedDerivation plans
   const directEdgePredicates = new Set([
     `${PROV}wasGeneratedBy`,
     `${PROV}used`,
@@ -169,6 +207,10 @@ export function extractProvGraph(provStore: N3Store): ProvGraphData {
     `${PROV}wasDerivedFrom`,
     `${PROV}wasAttributedTo`,
     `${PROV}wasInformedBy`,
+    `${PROV}hadMember`,
+    `${RTWL_NS}link`,
+    `${RTWL_NS}anchor`,
+    `${RTWL_NS}href`,
   ]);
 
   for (const q of quads) {
@@ -245,48 +287,9 @@ export async function parseRdfPayloadToQuads(item: ExtractedRDF): Promise<Quad[]
   }
 }
 
-export async function executeWrxPlayground(
-  uri: string,
-  options?: { timeout?: number; onLog?: (event: LogEvent) => void }
-): Promise<PlaygroundExecutionResult> {
-  const start = performance.now();
-  const capturedLogs: LogEvent[] = [];
-
-  const logListener = (ev: LogEvent) => {
-    capturedLogs.push(ev);
-    options?.onLog?.(ev);
-  };
-
-  addLogListener(logListener);
-  let overview: DiscoveryOverview;
-  const allQuads: Quad[] = [];
-  try {
-    overview = await extractAllRDF(uri, {
-      all: true,
-      resolveProfiles: true,
-      timeout: options?.timeout || 8000,
-    });
-
-    if (overview.found.length > 0) {
-      logger.info(
-        { count: overview.found.length },
-        'Parsing %d discovered RDF payload(s) into triples...',
-        overview.found.length
-      );
-    }
-
-    for (const item of overview.found) {
-      const quads = await parseRdfPayloadToQuads(item);
-      allQuads.push(...quads);
-    }
-  } finally {
-    removeLogListener(logListener);
-  }
-
-  const durationMs = Math.round(performance.now() - start);
-
-  const triples: TabularTriple[] = allQuads.map((q, idx) => ({
-    id: `triple-${idx}`,
+export function quadsToTabularTriples(quads: Quad[], idPrefix: string): TabularTriple[] {
+  return quads.map((q, idx) => ({
+    id: `${idPrefix}-${idx}`,
     subject: q.subject.value,
     subjectCompact: compactUri(q.subject.value),
     predicate: q.predicate.value,
@@ -298,18 +301,205 @@ export async function executeWrxPlayground(
     lang: q.object.termType === 'Literal' && q.object.language ? q.object.language : undefined,
     graph: q.graph.value || 'default',
   }));
+}
+
+export async function serializeQuadsToTurtle(quads: Quad[]): Promise<string> {
+  if (quads.length === 0) return '';
+  const dedupeStore = new N3Store();
+  dedupeStore.addQuads(quads);
+  const deduped = dedupeStore.getQuads(null, null, null, null);
+  const writer = new N3Writer({
+    format: 'Turtle',
+    prefixes: {
+      prov: 'http://www.w3.org/ns/prov#',
+      rtwl: RTWL_NS,
+      rdfs: 'http://www.w3.org/2000/01/rdf-schema#',
+      xsd: 'http://www.w3.org/2001/XMLSchema#',
+    },
+  });
+  writer.addQuads(deduped);
+  return await new Promise<string>((resolve, reject) => {
+    writer.end((err, result) => {
+      if (err) {
+        reject(err);
+        return;
+      }
+      resolve((result ?? '').trimEnd());
+    });
+  });
+}
+
+function buildSingleHitOverview(uri: string, hit: ExtractedRDF | null): DiscoveryOverview {
+  const sourceOrder = [
+    { stage: 1, source: 'content-negotiation', label: 'Step 1: Direct Content Negotiation', standard: 'Step 1 (Direct Content Negotiation)' },
+    { stage: 2, source: 'signposting-link-header', label: 'Step 2: HTTP Link Header & Linkset Discovery', standard: 'Step 2 (HTTP Link Header & Linkset)' },
+    { stage: 3, source: 'signposting-html-link', label: 'Step 3: HTML Signposting & Embedded RDF', standard: 'Step 3 (HTML Signposting & Embedded RDF)' },
+    { stage: 4, source: 'sitemap-signposting', label: 'Step 4: Domain robots.txt & Sitemap Discovery', standard: 'Step 4 (Domain robots.txt & Sitemap)' },
+  ];
+
+  const matchedStageNum = !hit
+    ? -1
+    : hit.source === 'content-negotiation'
+    ? 1
+    : hit.source === 'signposting-link-header' || hit.source === 'linkset' || hit.source === 'cite-as-pid'
+    ? 2
+    : hit.source === 'embedded-script' || hit.source === 'signposting-html-link'
+    ? 3
+    : 4;
+
+  const trace: StrategyTraceStep[] = sourceOrder.map((s) => {
+    const isHit = s.stage === matchedStageNum;
+    return {
+      stage: s.stage,
+      strategy: s.stage,
+      source: s.source,
+      label: s.label,
+      standard: s.standard,
+      found: isHit,
+      hits: isHit && hit ? [{ format: hit.format || hit.mime || 'unknown', url: hit.url || uri, chars: hit.content.length }] : [],
+    };
+  });
+
+  return {
+    found: hit ? [hit] : [],
+    notFound: trace.filter((t) => !t.found).map((t) => t.source),
+    trace,
+    provenance: hit?.provenance,
+    linkRelations: hit?.linkRelations ?? [],
+  };
+}
+
+export async function executeWrxPlayground(
+  uri: string,
+  options?: { timeout?: number; flags?: Partial<PlaygroundCliFlags>; onLog?: (event: LogEvent) => void }
+): Promise<PlaygroundExecutionResult> {
+  const start = performance.now();
+  const capturedLogs: LogEvent[] = [];
+  const flags: PlaygroundCliFlags = {
+    ...DEFAULT_CLI_FLAGS,
+    ...(options?.flags ?? {}),
+  };
+
+  const logListener = (ev: LogEvent) => {
+    capturedLogs.push(ev);
+    options?.onLog?.(ev);
+  };
+
+  addLogListener(logListener);
+  let overview: DiscoveryOverview;
+  const coreQuads: Quad[] = [];
+  try {
+    const timeout = options?.timeout || 8000;
+    if (flags.profile) {
+      overview = await extractProfileRDF(uri, { timeout });
+      const comp = overview.profileComposition;
+      logger.info(
+        {
+          declared: comp?.declared ?? [],
+          inferred: comp?.inferred ?? [],
+          count: comp?.all.length ?? 0,
+          profileRdfDocs: overview.profileRdf?.length ?? 0,
+        },
+        'Profiles discovered: %d (%d declared, %d inferred via Step 5, %d profile RDF payloads)',
+        comp?.all.length ?? 0,
+        comp?.declared.length ?? 0,
+        comp?.inferred.length ?? 0,
+        overview.profileRdf?.length ?? 0
+      );
+    } else if (flags.all) {
+      overview = await extractAllRDF(uri, {
+        all: true,
+        resolveProfiles: true,
+        timeout,
+      });
+    } else {
+      const hit = await extractRDF(uri, { timeout });
+      overview = buildSingleHitOverview(uri, hit);
+    }
+
+    if (overview.found.length > 0) {
+      logger.info(
+        { count: overview.found.length },
+        'Parsing %d discovered RDF payload(s) into triples...',
+        overview.found.length
+      );
+    }
+
+    for (const item of overview.found) {
+      const quads = await parseRdfPayloadToQuads(item);
+      coreQuads.push(...quads);
+    }
+  } finally {
+    removeLogListener(logListener);
+  }
+
+  const durationMs = Math.round(performance.now() - start);
+
+  const coreTriples = quadsToTabularTriples(coreQuads, 'core');
 
   const turtleProv = overview.provenance || '';
+  const linkRelations = overview.linkRelations ?? [];
+  const rtwlTurtle = renderLinkRelationsRtwlTurtle(linkRelations, {
+    includeProvenance: flags.provenance,
+  });
 
+  const provQuads: Quad[] = [];
   const provStore = new N3Store();
   if (turtleProv) {
     try {
-      const provParser = new N3Parser();
-      const provQuads = provParser.parse(turtleProv);
-      provStore.addQuads(provQuads);
+      const parsedProv = new N3Parser().parse(turtleProv);
+      provQuads.push(...parsedProv);
+      provStore.addQuads(parsedProv);
     } catch {
-      // If parsing turtle fails, keep store empty
+      // If parsing turtle fails, keep empty
     }
+  }
+
+  const rtwlQuads: Quad[] = [];
+  if (rtwlTurtle) {
+    try {
+      const parsedRtwl = new N3Parser().parse(rtwlTurtle);
+      rtwlQuads.push(...parsedRtwl);
+      provStore.addQuads(parsedRtwl);
+    } catch {
+      // Ignore parse failures on rtwl turtle
+    }
+  }
+
+  const provTriples = quadsToTabularTriples(provQuads, 'prov');
+  const rtwlTriples = quadsToTabularTriples(rtwlQuads, 'rtwl');
+
+  const coreTurtle =
+    overview.found.length === 1 && overview.found[0].mime?.includes('turtle')
+      ? overview.found[0].content.trim()
+      : await serializeQuadsToTurtle(coreQuads);
+
+  // Mirror src/cli/run.ts stdout behavior
+  let cliStdout = '';
+  const needsMergedSerialization =
+    flags.provenance ||
+    flags.extendLinks ||
+    ((flags.all || flags.profile) && overview.found.length > 1);
+
+  if (needsMergedSerialization) {
+    const mergedQuads: Quad[] = [...coreQuads];
+    if (flags.extendLinks) mergedQuads.push(...rtwlQuads);
+    if (flags.provenance) mergedQuads.push(...provQuads);
+    if (mergedQuads.length > 0) {
+      cliStdout = await serializeQuadsToTurtle(mergedQuads);
+    }
+  } else if (overview.found.length > 0) {
+    cliStdout = overview.found[0].content.trim();
+  }
+
+  if (!cliStdout) {
+    logger.warn({ uri }, 'No RDF was discovered for %s', uri);
+    capturedLogs.push({
+      level: 'warn',
+      time: Date.now(),
+      msg: `No RDF was discovered for ${uri}`,
+      uri,
+    });
   }
 
   const jsonLdProv = JSON.stringify(
@@ -332,12 +522,10 @@ export async function executeWrxPlayground(
 
   const firstFoundStep = overview.trace.find((t) => t.found);
   const matchedStage = firstFoundStep ? `Stage ${firstFoundStep.stage}: ${firstFoundStep.label}` : 'None';
-  const linkRelations = overview.linkRelations ?? [];
   const selfRel = linkRelations.find((r) => r.rel === 'self');
   const firstHit = overview.found[0];
   const conceptualUri = selfRel?.href || firstHit?.uri || uri;
 
-  const rtwlTurtle = renderLinkRelationsRtwlTurtle(linkRelations);
   const profiles: ProfileCompositionResult = overview.profileComposition ?? {
     declared: [],
     inferred: [],
@@ -348,9 +536,15 @@ export async function executeWrxPlayground(
 
   return {
     overview,
-    triples,
+    triples: coreTriples,
+    coreTriples,
+    coreTurtle,
+    provTriples,
+    rtwlTriples,
     turtleProv,
     jsonLdProv,
+    cliStdout,
+    cliFlags: flags,
     graphData,
     trace: overview.trace,
     matchedStage,

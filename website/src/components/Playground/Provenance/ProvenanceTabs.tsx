@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import PipelineStepper from './PipelineStepper';
-import RdfTurtleView from './RdfTurtleView';
 import JsonLdView from './JsonLdView';
 import HexLaceVisualizer from '../HexLace/HexLaceVisualizer';
 import type {
@@ -10,13 +9,10 @@ import type {
   ProvGraphData,
   StrategyTraceStep,
 } from '../../../services/wrx-client';
-import { RT_PATTERNS } from '../../../../../src/core/constants';
-import { GitCommit, FileCode, Share2, Link2, Hexagon } from 'lucide-react';
+import { GitCommit, Share2, Hexagon } from 'lucide-react';
 
 interface ProvenanceTabsProps {
   trace: StrategyTraceStep[];
-  turtleProv: string;
-  rtwlTurtle: string;
   jsonLdProv: string;
   graphData: ProvGraphData;
   overview: DiscoveryOverview;
@@ -29,8 +25,6 @@ interface ProvenanceTabsProps {
 
 export default function ProvenanceTabs({
   trace,
-  turtleProv,
-  rtwlTurtle,
   jsonLdProv,
   graphData,
   overview,
@@ -40,7 +34,7 @@ export default function ProvenanceTabs({
   targetUri,
   durationMs,
 }: ProvenanceTabsProps) {
-  const [activeTab, setActiveTab] = useState<'stepper' | 'map' | 'rtwl' | 'turtle' | 'jsonld'>('stepper');
+  const [activeTab, setActiveTab] = useState<'stepper' | 'map' | 'jsonld'>('stepper');
 
   return (
     <div className="glass-panel" style={{ padding: '24px', marginBottom: '40px' }}>
@@ -59,18 +53,19 @@ export default function ProvenanceTabs({
       >
         <div>
           <span className="badge badge-emerald" style={{ marginBottom: '4px' }}>
-            W3C PROV-O &amp; rtwl: Lineage
+            W3C PROV-O Lineage
           </span>
           <h3 style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-primary)' }}>
-            Lineage &amp; Reified WebLinks Inspector
+            Discovery Trace &amp; PROV-O Map Inspector
           </h3>
           <p style={{ color: 'var(--text-muted)', fontSize: '0.82rem', marginTop: '2px' }}>
-            Audit the 4-stage cascade, interactive <strong style={{ color: 'var(--text-secondary)' }}>PROV-O Map</strong>, reified <code className="text-mono">rtwl:WebLink</code> triples, and raw PROV-O Turtle.
+            Audit the cascading discovery trace, explore link origins in the interactive{' '}
+            <strong style={{ color: 'var(--text-secondary)' }}>PROV-O Map</strong>, or inspect the JSON-LD lineage graph.
           </p>
         </div>
 
-        {/* 5 Accessible Tabs */}
-        <div className="tabs-nav" role="tablist" aria-label="Provenance and WebLink Views" style={{ flexWrap: 'wrap' }}>
+        {/* 3 Accessible Tabs */}
+        <div className="tabs-nav" role="tablist" aria-label="Lineage Views" style={{ flexWrap: 'wrap' }}>
           <button
             role="tab"
             id="prov-tab-stepper"
@@ -92,28 +87,6 @@ export default function ProvenanceTabs({
           >
             <Hexagon size={14} aria-hidden="true" />
             <span>PROV-O Map</span>
-          </button>
-          <button
-            role="tab"
-            id="prov-tab-rtwl"
-            aria-selected={activeTab === 'rtwl'}
-            aria-controls="prov-panel-rtwl"
-            onClick={() => setActiveTab('rtwl')}
-            className={`tab-btn ${activeTab === 'rtwl' ? 'active' : ''}`}
-          >
-            <Link2 size={14} aria-hidden="true" />
-            <span>rtwl: WebLinks</span>
-          </button>
-          <button
-            role="tab"
-            id="prov-tab-turtle"
-            aria-selected={activeTab === 'turtle'}
-            aria-controls="prov-panel-turtle"
-            onClick={() => setActiveTab('turtle')}
-            className={`tab-btn ${activeTab === 'turtle' ? 'active' : ''}`}
-          >
-            <FileCode size={14} aria-hidden="true" />
-            <span>PROV-O Turtle</span>
           </button>
           <button
             role="tab"
@@ -152,21 +125,6 @@ export default function ProvenanceTabs({
               graphData={graphData}
               embedded
             />
-          </div>
-        )}
-        {activeTab === 'rtwl' && (
-          <div role="tabpanel" id="prov-panel-rtwl" aria-labelledby="prov-tab-rtwl">
-            <RdfTurtleView
-              turtle={rtwlTurtle}
-              badgeLabel="rtwl:WebLink Reification"
-              emptyMessage="No web-link relations were observed for this resource."
-              specUrl={RT_PATTERNS.MAPPING_RDF}
-            />
-          </div>
-        )}
-        {activeTab === 'turtle' && (
-          <div role="tabpanel" id="prov-panel-turtle" aria-labelledby="prov-tab-turtle">
-            <RdfTurtleView turtle={turtleProv} />
           </div>
         )}
         {activeTab === 'jsonld' && (

@@ -6,6 +6,7 @@ import type {
 } from '../../../../../src/core/types';
 import type { ProvGraphData, ProvNode } from '../../../services/wrx-client';
 import {
+  HEX_ORIGIN_META,
   relToFamily,
   type LinkFamilyKey,
   type StationNodeType,
@@ -35,6 +36,8 @@ export interface HexStation {
     | 'activity';
   originHost: string;
   badge?: string;
+  stepCol?: 1 | 2 | 3 | 4 | 5;
+  originLabel?: string;
   provType?: ProvNode['type'];
   startedAtTime?: string;
   endedAtTime?: string;
@@ -51,6 +54,7 @@ export interface HexThread {
   style: ThreadStyleKey;
   attributes: LinkRelationOption[];
   originType?: string;
+  originLabel?: string;
   sourceUri?: string;
 }
 
@@ -68,7 +72,7 @@ function getHost(uri: string): string {
   }
 }
 
-export function formatShortUriLabel(uri: string, maxLen = 28): string {
+export function formatShortUriLabel(uri: string, maxLen = 26): string {
   try {
     const u = new URL(uri);
     if (u.protocol === 'urn:') {
@@ -91,9 +95,50 @@ export function formatShortUriLabel(uri: string, maxLen = 28): string {
   }
 }
 
+function inferStepNumber(uri: string, label?: string): 1 | 2 | 3 | 4 | 5 | undefined {
+  const hay = `${uri} ${label || ''}`.toLowerCase();
+  if (hay.includes('#step-1-conneg') || hay.includes('step 1') || hay.includes('rt-p03')) return 1;
+  if (
+    hay.includes('#step-2-link-header') ||
+    hay.includes('step 2') ||
+    hay.includes('link header') ||
+    hay.includes('linkset') ||
+    hay.includes('cite-as') ||
+    hay.includes('rt-p01') ||
+    hay.includes('rt-p04') ||
+    hay.includes('rt-p08')
+  ) {
+    return 2;
+  }
+  if (hay.includes('#step-3-html') || hay.includes('step 3') || hay.includes('html')) return 3;
+  if (
+    hay.includes('#step-4-sitemap') ||
+    hay.includes('step 4') ||
+    hay.includes('robots') ||
+    hay.includes('sitemap') ||
+    hay.includes('api catalog') ||
+    hay.includes('api-catalog') ||
+    hay.includes('rfc9309') ||
+    hay.includes('rt-p06') ||
+    hay.includes('rt-p07')
+  ) {
+    return 4;
+  }
+  if (hay.includes('#step-5-profile') || hay.includes('step 5') || hay.includes('profile') || hay.includes('rt-p02')) {
+    return 5;
+  }
+  return undefined;
+}
+
 function formatPlanShortLabel(uri: string, rdfsLabel?: string): string {
   try {
     const u = new URL(uri);
+    const hash = u.hash.toLowerCase();
+    if (hash === '#step-1-conneg') return 'Step 1: Conneg';
+    if (hash === '#step-2-link-header') return 'Step 2: Link Header';
+    if (hash === '#step-3-html') return 'Step 3: HTML';
+    if (hash === '#step-4-sitemap') return 'Step 4: Sitemap';
+    if (hash === '#step-5-profile') return 'Step 5: Profile';
     if (u.hash && u.hash.length > 1) {
       return u.hash.slice(1).toUpperCase();
     }
@@ -109,11 +154,11 @@ function formatPlanShortLabel(uri: string, rdfsLabel?: string): string {
 }
 
 function formatActivityShortLabel(label: string): string {
-  const clean = label.replace(/\s+/g, ' ').trim();
-  return clean.length > 26 ? clean.slice(0, 23) + '...' : clean;
+  const clean = label.replace(/^Step\s+\d+:\s*/i, '').replace(/\s+/g, ' ').trim();
+  return clean.length > 24 ? clean.slice(0, 21) + '...' : clean;
 }
 
-function formatEdgeLabel(rel: string, options?: LinkRelationOption[]): string {
+function formatEdgeLabel(rel: string, options?: LinkRelationOption[], originLabel?: string): string {
   const shortRel = rel.startsWith('http://schema.org/')
     ? 'schema:' + rel.slice('http://schema.org/'.length)
     : rel.startsWith('https://schema.org/')
@@ -122,9 +167,9 @@ function formatEdgeLabel(rel: string, options?: LinkRelationOption[]): string {
   const typeOpt = options?.find((o) => o.name.toLowerCase() === 'type')?.value;
   if (typeOpt) {
     const compactMime = typeOpt.split(';')[0].replace('application/', '').replace('text/', '');
-    return `${shortRel} (${compactMime})`;
+    return originLabel ? `${originLabel}: ${shortRel} (${compactMime})` : `${shortRel} (${compactMime})`;
   }
-  return shortRel;
+  return originLabel ? `${originLabel}: ${shortRel}` : shortRel;
 }
 
 function inferStationRole(
@@ -178,7 +223,7 @@ function inferStationRole(
 
 /**
  * Transforms PROV-O lineage (`ProvGraphData`), discovered wrx link observations,
- * profile composition, and RDF hits into a 60° Hex-Lace `HexLaceGraph`.
+ * profile composition, and RDF hits into a de-cluttered Step-Column `HexLaceGraph`.
  */
 export function buildHexLaceGraph(input: {
   targetUri: string;
@@ -190,6 +235,9 @@ export function buildHexLaceGraph(input: {
   showPlans?: boolean;
   showAgent?: boolean;
   showWebLinks?: boolean;
+  showUsedEdges?: boolean;
+  showWebLinkNodes?: boolean;
+  showAgentSpokes?: boolean;
 }): HexLaceGraph {
   const {
     targetUri,
@@ -200,11 +248,18 @@ export function buildHexLaceGraph(input: {
     showPlans = true,
     showAgent = true,
     showWebLinks = true,
+    showUsedEdges = false,
+    showWebLinkNodes = false,
+    showAgentSpokes = false,
   } = input;
 
   const hubUri = conceptualUri || targetUri;
 
+  const obsById = new Map<string, LinkRelationObservation>();
   const relHintsByUri = new Map<string, string[]>();
+  const stepByUri = new Map<string, 1 | 2 | 3 | 4 | 5>();
+  const originByUri = new Map<string, { badge: string; label: string }>();
+
   const addHint = (uri: string, rel: string) => {
     const list = relHintsByUri.get(uri) ?? [];
     if (!list.includes(rel)) list.push(rel);
@@ -212,11 +267,90 @@ export function buildHexLaceGraph(input: {
   };
 
   for (const r of linkRelations) {
+    if (r.id) obsById.set(r.id, r);
     addHint(r.href, r.rel);
     if (r.rel === 'self') addHint(r.href, 'self');
+    const originType = r.origin?.type;
+    if (originType && HEX_ORIGIN_META[originType]) {
+      const meta = HEX_ORIGIN_META[originType];
+      if (!stepByUri.has(r.href)) stepByUri.set(r.href, meta.step);
+      if (!originByUri.has(r.href)) originByUri.set(r.href, { badge: meta.badge, label: meta.label });
+    }
   }
   for (const hit of overview.found) {
-    if (hit.url) addHint(hit.url, 'describedby');
+    if (hit.url) {
+      addHint(hit.url, 'describedby');
+      if (hit.source && HEX_ORIGIN_META[hit.source]) {
+        const meta = HEX_ORIGIN_META[hit.source];
+        if (!stepByUri.has(hit.url)) stepByUri.set(hit.url, meta.step);
+        if (!originByUri.has(hit.url)) originByUri.set(hit.url, { badge: meta.badge, label: meta.label });
+      }
+    }
+  }
+
+  // Analyze PROV-O edges to map activities -> steps and linksets -> generating steps
+  const activityStepById = new Map<string, 1 | 2 | 3 | 4 | 5>();
+  const linksetOriginById = new Map<string, { badge: string; label: string; step: 1 | 2 | 3 | 4 | 5 }>();
+  const linksetToWebLinks = new Map<string, Set<string>>();
+  const webLinkToLinkset = new Map<string, string>();
+  const webLinkIds = new Set<string>();
+  const informedBySources = new Set<string>();
+  let spineAnchorActivityId: string | undefined;
+
+  if (graphData) {
+    for (const node of graphData.nodes) {
+      if (node.type === 'activity') {
+        const s = inferStepNumber(node.id, node.label);
+        if (s) activityStepById.set(node.id, s);
+      }
+      if (node.label?.startsWith('Observed Linkset')) {
+        const m = node.label.match(/\(([^)]+)\)/);
+        const oType = m?.[1]?.trim().toLowerCase() ?? 'linkset';
+        const meta = HEX_ORIGIN_META[oType] ?? { badge: 'LINKSET', label: oType, step: 2 as const };
+        linksetOriginById.set(node.id, meta);
+      }
+    }
+
+    for (const edge of graphData.edges) {
+      if (edge.label === 'prov:hadPlan') {
+        const step = inferStepNumber(edge.target, graphData.nodes.find((n) => n.id === edge.target)?.label);
+        if (step) activityStepById.set(edge.source, step);
+      } else if (edge.label === 'prov:wasInformedBy') {
+        informedBySources.add(edge.source);
+      } else if (edge.label === 'rtwl:link' || edge.label === 'prov:hadMember') {
+        webLinkIds.add(edge.target);
+        const set = linksetToWebLinks.get(edge.source) ?? new Set<string>();
+        set.add(edge.target);
+        linksetToWebLinks.set(edge.source, set);
+        webLinkToLinkset.set(edge.target, edge.source);
+      } else if (edge.label === 'rtwl:anchor' || edge.label === 'rtwl:href') {
+        webLinkIds.add(edge.source);
+      }
+    }
+
+    for (const node of graphData.nodes) {
+      if (node.type === 'activity' && !informedBySources.has(node.id)) {
+        spineAnchorActivityId = node.id;
+        break;
+      }
+    }
+    if (!spineAnchorActivityId) {
+      spineAnchorActivityId = graphData.nodes.find((n) => n.type === 'activity')?.id;
+    }
+
+    // Propagate activity steps to generated Linksets / Entities
+    for (const edge of graphData.edges) {
+      if (edge.label === 'prov:wasGeneratedBy') {
+        const actStep = activityStepById.get(edge.target);
+        if (actStep) {
+          stepByUri.set(edge.source, actStep);
+          const lsMeta = linksetOriginById.get(edge.source);
+          if (lsMeta && !lsMeta.step) {
+            linksetOriginById.set(edge.source, { ...lsMeta, step: actStep });
+          }
+        }
+      }
+    }
   }
 
   const stationMap = new Map<string, HexStation>();
@@ -238,17 +372,59 @@ export function buildHexLaceGraph(input: {
     const isTarget = uri === targetUri;
     const hints = relHintsByUri.get(uri) ?? [];
     const inferred = inferStationRole(uri, hints, isHub, isTarget);
+    const lsMeta = linksetOriginById.get(uri);
+    const uriOrigin = originByUri.get(uri);
+    const linkObs = obsById.get(uri);
+
+    let shortLabel = formatShortUriLabel(uri);
+    let nodeType = inferred.nodeType;
+    let roleGroup = inferred.roleGroup;
+    let badge = inferred.badge;
+    let stepCol = stepByUri.get(uri) ?? inferStepNumber(uri, provNode?.label);
+    let originLabel = uriOrigin?.label;
+
+    if (lsMeta) {
+      const count = linksetToWebLinks.get(uri)?.size;
+      shortLabel = count ? `${lsMeta.label} (${count})` : lsMeta.label;
+      nodeType = 'linkset';
+      roleGroup = 'discovery';
+      badge = lsMeta.badge;
+      stepCol = lsMeta.step;
+      originLabel = lsMeta.label;
+    } else if (linkObs) {
+      shortLabel = `WebLink: ${linkObs.rel}`;
+      nodeType = 'linkset';
+      roleGroup = 'discovery';
+      const meta = linkObs.origin?.type ? HEX_ORIGIN_META[linkObs.origin.type] : undefined;
+      if (meta) {
+        badge = meta.badge;
+        stepCol = meta.step;
+        originLabel = meta.label;
+      }
+    } else if (!isHub && !isTarget) {
+      if (inferred.roleGroup === 'profile') stepCol = stepCol ?? 5;
+      else if (inferred.roleGroup === 'crawl') stepCol = stepCol ?? 4;
+      else if (inferred.roleGroup === 'pid') stepCol = stepCol ?? 2;
+      else if (inferred.roleGroup === 'metadata') stepCol = stepCol ?? 2;
+      if (!badge && uriOrigin?.badge && uriOrigin.badge !== 'CONNEG') {
+        badge = uriOrigin.badge;
+      }
+    } else {
+      stepCol = stepCol ?? 1;
+    }
 
     const station: HexStation = {
       id: uri,
       uri,
-      shortLabel: formatShortUriLabel(uri),
-      fullLabel: provNode?.label,
-      nodeType: inferred.nodeType,
+      shortLabel,
+      fullLabel: provNode?.label ?? (linkObs ? `${linkObs.rel} -> ${linkObs.href}` : undefined),
+      nodeType,
       style: isHub ? 'hub' : 'normal',
-      roleGroup: inferred.roleGroup,
+      roleGroup,
       originHost: getHost(uri),
-      badge: inferred.badge,
+      badge,
+      stepCol,
+      originLabel,
       provType: provNode?.type ?? 'entity',
       startedAtTime: provNode?.startedAtTime,
       endedAtTime: provNode?.endedAtTime,
@@ -264,6 +440,9 @@ export function buildHexLaceGraph(input: {
     if (node.type === 'agent' && !showAgent) return null;
 
     if (node.type === 'entity') {
+      if (!showWebLinkNodes && webLinkIds.has(node.id)) {
+        return null;
+      }
       return ensureResourceStation(node.id, node);
     }
 
@@ -282,9 +461,11 @@ export function buildHexLaceGraph(input: {
         roleGroup: 'agent',
         originHost: 'prov:Agent',
         badge: 'AGENT',
+        stepCol: 1,
         provType: 'agent',
       };
     } else if (node.type === 'plan') {
+      const stepCol = inferStepNumber(node.id, node.label);
       station = {
         id: node.id,
         uri: node.id,
@@ -295,9 +476,11 @@ export function buildHexLaceGraph(input: {
         roleGroup: 'plan',
         originHost: getHost(node.id),
         badge: 'PLAN',
+        stepCol,
         provType: 'plan',
       };
     } else {
+      const stepCol = activityStepById.get(node.id) ?? inferStepNumber(node.id, node.label);
       station = {
         id: node.id,
         uri: node.id,
@@ -307,7 +490,8 @@ export function buildHexLaceGraph(input: {
         style: 'normal',
         roleGroup: 'activity',
         originHost: 'prov:Activity',
-        badge: 'ACT',
+        badge: stepCol ? `STEP ${stepCol}` : 'ACT',
+        stepCol,
         provType: 'activity',
         startedAtTime: node.startedAtTime,
         endedAtTime: node.endedAtTime,
@@ -333,7 +517,9 @@ export function buildHexLaceGraph(input: {
     style: ThreadStyleKey,
     options?: LinkRelationOption[],
     originType?: string,
-    sourceUri?: string
+    sourceUri?: string,
+    originLabel?: string,
+    overrideLabel?: string
   ) {
     if (!from || !to || from === to) return;
     if (!stationMap.has(from) || !stationMap.has(to)) return;
@@ -347,56 +533,126 @@ export function buildHexLaceGraph(input: {
       from,
       to,
       rel,
-      label: formatEdgeLabel(rel, options),
+      label: overrideLabel ?? formatEdgeLabel(rel, options, originLabel),
       family: style === 'transport' ? 'transport' : relToFamily(rel),
       style,
       attributes: options ?? [],
       originType,
+      originLabel,
       sourceUri,
     });
   }
 
-  // 1. Ingest full PROV-O nodes & edges first so Activity/Agent/Plan stations exist
+  // 1. Ingest PROV-O nodes & de-cluttered edges
   if (graphData) {
     const provNodeById = new Map(graphData.nodes.map((n) => [n.id, n]));
     for (const node of graphData.nodes) {
       ensureProvStation(node);
     }
 
+    // Track paired rtwl:link / prov:hadMember edges to bundle them cleanly when UUID nodes are shown
+    const bundledLinksetPairs = new Set<string>();
+
     for (const edge of graphData.edges) {
+      if (!showUsedEdges && edge.label === 'prov:used') {
+        continue;
+      }
+
+      if (
+        edge.label === 'prov:wasAssociatedWith' &&
+        !showAgentSpokes &&
+        spineAnchorActivityId &&
+        edge.source !== spineAnchorActivityId
+      ) {
+        continue;
+      }
+
+      if (!showWebLinkNodes) {
+        if (edge.label === 'rtwl:link' || edge.label === 'prov:hadMember' || edge.label === 'rtwl:anchor' || edge.label === 'rtwl:href') {
+          continue;
+        }
+        // Redirect derived-from links pointing at omitted WebLink UUIDs up to their parent Linkset
+        if (edge.label === 'prov:wasDerivedFrom' && webLinkIds.has(edge.target)) {
+          const parentLinkset = webLinkToLinkset.get(edge.target);
+          if (parentLinkset) {
+            ensureProvStation(provNodeById.get(edge.source) ?? { id: edge.source, label: edge.source, type: 'entity' });
+            ensureProvStation(provNodeById.get(parentLinkset) ?? { id: parentLinkset, label: parentLinkset, type: 'entity' });
+            addThread(edge.source, parentLinkset, 'prov:wasDerivedFrom', 'declared', undefined, 'prov-o', parentLinkset);
+          }
+          continue;
+        }
+      } else if (edge.label === 'rtwl:link' || edge.label === 'prov:hadMember') {
+        const pairKey = `${edge.source}::${edge.target}`;
+        if (bundledLinksetPairs.has(pairKey)) continue;
+        bundledLinksetPairs.add(pairKey);
+        const srcNode = provNodeById.get(edge.source);
+        const dstNode = provNodeById.get(edge.target);
+        if (srcNode) ensureProvStation(srcNode);
+        if (dstNode) ensureProvStation(dstNode);
+        addThread(
+          edge.source,
+          edge.target,
+          'rtwl:link',
+          'declared',
+          undefined,
+          'rtwl',
+          edge.source,
+          undefined,
+          'rtwl:link · hadMember'
+        );
+        continue;
+      }
+
       const srcNode = provNodeById.get(edge.source);
       const dstNode = provNodeById.get(edge.target);
-      if (srcNode) ensureProvStation(srcNode);
-      if (dstNode) ensureProvStation(dstNode);
+      if (srcNode && !ensureProvStation(srcNode)) continue;
+      if (dstNode && !ensureProvStation(dstNode)) continue;
 
       const style: ThreadStyleKey = edge.label === 'prov:used' ? 'transport' : 'declared';
       addThread(edge.source, edge.target, edge.label, style, undefined, 'prov-o', edge.source);
     }
   }
 
-  // 2. Ingest discovered WebLink relations (RT-P01 to RT-P08)
+  // 2. Ingest discovered WebLink relations with clear Origin labels
   if (showWebLinks) {
     for (const obs of linkRelations) {
       const anchor = obs.anchor || targetUri;
-      ensureResourceStation(anchor);
-      ensureResourceStation(obs.href);
+      const originMeta = obs.origin?.type ? HEX_ORIGIN_META[obs.origin.type] : undefined;
+      const originLbl = originMeta?.badge;
       const style: ThreadStyleKey =
         obs.style === 'inferred'
           ? 'inferred'
           : obs.style === 'transport'
           ? 'transport'
           : 'declared';
-      addThread(anchor, obs.href, obs.rel, style, obs.options, obs.origin?.type, obs.origin?.sourceUri);
+
+      // When WebLink UUIDs are collapsed and this observation came from an origin Linkset container,
+      // route Linkset -> href for non-self target links so origin is visually explicit
+      const parentLinkset =
+        !showWebLinkNodes && obs.id ? webLinkToLinkset.get(obs.id) : undefined;
+
+      ensureResourceStation(anchor);
+      ensureResourceStation(obs.href);
+
+      if (parentLinkset && stationMap.has(parentLinkset)) {
+        addThread(parentLinkset, obs.href, obs.rel, style, obs.options, obs.origin?.type, obs.origin?.sourceUri, originLbl);
+      } else {
+        addThread(anchor, obs.href, obs.rel, style, obs.options, obs.origin?.type, obs.origin?.sourceUri, originLbl);
+      }
     }
 
     // 3. Ensure discovered RDF hits appear on the map
     for (const hit of overview.found) {
       const target = hit.url || targetUri;
+      const hitOrigin = hit.source ? HEX_ORIGIN_META[hit.source] : undefined;
+      const hitBadge = hitOrigin?.badge;
       if (hit.source === 'content-negotiation') {
         const repUri = `${targetUri}#${hit.format || hit.mime}`;
         const st = ensureResourceStation(repUri);
         st.nodeType = 'representation';
         st.roleGroup = 'representation';
+        st.stepCol = 1;
+        st.originLabel = 'Direct Content Negotiation';
         st.shortLabel = `${hit.format || hit.mime}`;
         addThread(
           targetUri,
@@ -405,13 +661,16 @@ export function buildHexLaceGraph(input: {
           'declared',
           [{ name: 'type', value: String(hit.format || hit.mime) }],
           'conneg',
-          targetUri
+          targetUri,
+          hitBadge
         );
       } else if (hit.source === 'embedded-script') {
         const embUri = `${targetUri}#embedded-${hit.format || 'jsonld'}`;
         const st = ensureResourceStation(embUri);
         st.nodeType = 'metadata';
         st.roleGroup = 'metadata';
+        st.stepCol = 3;
+        st.originLabel = 'Embedded RDF Script';
         st.shortLabel = `<script> (${hit.format || 'json-ld'})`;
         addThread(
           targetUri,
@@ -420,7 +679,8 @@ export function buildHexLaceGraph(input: {
           'declared',
           [{ name: 'type', value: String(hit.format || hit.mime) }],
           'html',
-          targetUri
+          targetUri,
+          hitBadge
         );
       } else if (target !== targetUri) {
         ensureResourceStation(target);
@@ -431,14 +691,15 @@ export function buildHexLaceGraph(input: {
           'declared',
           hit.format ? [{ name: 'type', value: String(hit.format) }] : undefined,
           hit.source,
-          targetUri
+          targetUri,
+          hitBadge
         );
       }
     }
   }
 
-  // 4. Cap graph size cleanly to keep lattice legible
-  const MAX_STATIONS = 36;
+  // 4. Keep graph legible while preserving full step columns
+  const MAX_STATIONS = 48;
   const stations = Array.from(stationMap.values()).slice(0, MAX_STATIONS);
   const allowedIds = new Set(stations.map((s) => s.id));
   const filteredThreads = threads.filter((t) => allowedIds.has(t.from) && allowedIds.has(t.to));

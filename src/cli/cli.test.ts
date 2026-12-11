@@ -1,4 +1,5 @@
 import { describe, expect, test, afterEach } from 'bun:test';
+import { Parser } from 'n3';
 import { parseCliArgs, getCliUsage } from './args';
 import { runWrxCli } from './run';
 
@@ -194,10 +195,106 @@ describe('CLI Runner Integration', () => {
 
     const { logs } = await captureCliOutput(['--extend-links', URI]);
     const stdout = logs.join('\n');
-    expect(stdout).toContain('@prefix rtwl: <https://w3id.org/rt/ns/weblink#> .');
-    expect(stdout).toContain('[] a rtwl:WebLink ;');
-    expect(stdout).toContain('rtwl:key "profile" ;');
+    expect(stdout).toContain('@prefix rtwl: <https://w3id.org/rt/ns/weblink#>');
+    expect(stdout).toContain('rtwl:WebLink');
+    expect(stdout).toContain('rtwl:key "profile"');
     expect(stdout).toContain('rtwl:value <https://example.org/p1>');
+
+    const quads = new Parser().parse(stdout);
+    expect(quads.length).toBeGreaterThanOrEqual(8);
+  });
+
+  test('combines --all --extend-links -p into one valid Turtle stdout stream linked via Linkset & wasDerivedFrom and writes logs only to stderr', async () => {
+    const URI = 'https://cli.example.org/full-prov-links';
+    const META = 'https://cli.example.org/full-prov-links.ttl';
+
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url === URI) {
+        return new Response('<html><body>Landing</body></html>', {
+          status: 200,
+          headers: {
+            'content-type': 'text/html',
+            'link': `<${META}>; rel="describedby"; type="text/turtle"`,
+          },
+        });
+      }
+      if (url === META) {
+        return new Response('@prefix ex: <https://example.org/> . ex:item ex:title "Test" .', {
+          status: 200,
+          headers: { 'content-type': 'text/turtle' },
+        });
+      }
+      return new Response('Not found', { status: 404 });
+    }) as typeof fetch;
+
+    const { logs, errors } = await captureCliOutput(['--all', '--extend-links', '-p', URI]);
+    const stdout = logs.join('\n');
+    const stderr = errors.join('\n');
+
+    expect(stderr).toContain('Starting RDF discovery cascade');
+    expect(stdout).not.toContain('INFO:');
+    expect(stdout).toContain('rtwl:Linkset');
+    expect(stdout).toContain('rtwl:WebLink');
+    expect(stdout).toContain('prov:wasGeneratedBy');
+    expect(stdout).toContain('prov:wasDerivedFrom');
+    expect(stdout).toContain('Step 2: HTTP Link Header & Linkset Discovery');
+
+    const quads = new Parser().parse(stdout);
+    expect(quads.length).toBeGreaterThanOrEqual(20);
+  });
+
+  test('outputs harvested profile RDF triples for --profile and suppresses data triples on stdout', async () => {
+    const URI = 'https://cli.example.org/profile-cli';
+    const P1 = 'https://cli.example.org/p1';
+    const P2 = 'https://cli.example.org/p2';
+
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url === URI) {
+        return new Response('@prefix ex: <https://example.org/> . ex:dataset ex:tag "data-only" .', {
+          status: 200,
+          headers: {
+            'content-type': 'text/turtle',
+            'link': `<${P1}>; rel="profile"`,
+          },
+        });
+      }
+      if (url === P1) {
+        return new Response(`@prefix schema: <https://schema.org/> . <${P1}> schema:hasPart <${P2}> .`, {
+          status: 200,
+          headers: { 'content-type': 'text/turtle' },
+        });
+      }
+      if (url === P2) {
+        return new Response(`@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> . <${P2}> rdfs:label "Child Profile" .`, {
+          status: 200,
+          headers: { 'content-type': 'text/turtle' },
+        });
+      }
+      return new Response('Not found', { status: 404 });
+    }) as typeof fetch;
+
+    const { logs, errors } = await captureCliOutput(['--profile', URI]);
+    const stdout = logs.join('\n');
+    const stderr = errors.join('\n');
+
+    expect(stdout).toContain(P1);
+    expect(stdout).toContain(P2);
+    expect(stdout).not.toContain('data-only');
+    expect(stderr).toContain('Profiles discovered:');
+
+    const quads = new Parser().parse(stdout);
+    expect(quads.length).toBeGreaterThanOrEqual(2);
+  });
+
+  test('writes empty stdout and logs warning to stderr when no RDF is discovered with -p', async () => {
+    const URI = 'https://cli.example.org/no-rdf-404';
+    globalThis.fetch = (async () => new Response('Not found', { status: 404 })) as typeof fetch;
+
+    const { logs, errors } = await captureCliOutput(['-p', URI]);
+    expect(logs.join('\n').trim()).toBe('');
+    expect(errors.join('\n')).toContain('No RDF was discovered');
   });
 
   test('runs with -a and executes exhaustive discovery', async () => {

@@ -1,11 +1,9 @@
 import type { ExtractedRDF, LinkRelationObservation, RDFOverview } from '../core/types';
-import { renderLinkRelationsRtwlTurtle } from '../core/rtwl';
 import { collectLinkRelationsForUri } from './link-relations';
 import {
   extractAllRDF,
+  extractProfileRDF,
   extractRDF,
-  ProvenanceTracker,
-  resolveProfileComposition,
   setLogLevel,
 } from '../../wrx.ts';
 import { logger } from '../core/logger';
@@ -71,7 +69,8 @@ async function writeOutputIfRequested(parsed: ReturnType<typeof parseCliArgs>, r
 async function writeMergedOutputIfRequested(
   parsed: ReturnType<typeof parseCliArgs>,
   documents: ExtractedRDF[],
-  relations: LinkRelationObservation[]
+  relations: LinkRelationObservation[],
+  options?: { includeLinkProvenance?: boolean }
 ): Promise<void> {
   if (!parsed.output) {
     return;
@@ -81,7 +80,7 @@ async function writeMergedOutputIfRequested(
     throw new Error('Cannot write output because no RDF was discovered');
   }
 
-  const target = await writeMergedRdfOutput(documents, relations, parsed.output);
+  const target = await writeMergedRdfOutput(documents, relations, parsed.output, options);
   logger.info({ path: target.path, mime: target.mime, triples: target.tripleCount }, 'Saved merged RDF output to %s (%d triples)', target.path, target.tripleCount);
 }
 
@@ -112,21 +111,21 @@ export async function runWrxCli(args: string[] = process.argv.slice(2)): Promise
   let outputDocument: ExtractedRDF | null = null;
   let mergedDocuments: ExtractedRDF[] = [];
   let mergedRelations: LinkRelationObservation[] = [];
-
   let overview: RDFOverview | null = null;
-  if (parsed.all || parsed.report) {
-    overview = await extractAllRDF(url);
 
-    const extraRelations =
-      parsed.extendLinks || parsed.profile || parsed.all || parsed.report
-        ? await collectLinkRelationsForUri(url)
-        : [];
-    mergedRelations = mergeRelations(overview.linkRelations ?? [], extraRelations);
+  if (parsed.profile) {
+    overview = await extractProfileRDF(url);
     mergedDocuments = (overview.found ?? []).filter((doc) => Boolean(doc));
-
     outputDocument = selectPrimaryRdf(overview);
 
-    if (parsed.provenance && overview?.provenance) {
+    if (parsed.extendLinks) {
+      const extraRelations = await collectLinkRelationsForUri(url);
+      mergedRelations = mergeRelations(overview.linkRelations ?? [], extraRelations);
+    } else {
+      mergedRelations = overview.linkRelations ?? [];
+    }
+
+    if (parsed.provenance && overview.provenance) {
       mergedDocuments.push({
         uri: url,
         content: overview.provenance,
@@ -135,11 +134,61 @@ export async function runWrxCli(args: string[] = process.argv.slice(2)): Promise
         source: 'provenance',
       });
     }
+
+    const composition = overview.profileComposition;
+    const profiles = composition?.all ?? collectProfileValues(mergedRelations);
+    logger.info(
+      {
+        declared: composition?.declared ?? profiles,
+        inferred: composition?.inferred ?? [],
+        profiles,
+        count: profiles.length,
+        profileRdfDocs: overview.profileRdf?.length ?? 0,
+      },
+      'Profiles discovered: %d (%d declared, %d inferred via Step 5, %d profile RDF payloads)',
+      profiles.length,
+      composition?.declared.length ?? profiles.length,
+      composition?.inferred.length ?? 0,
+      overview.profileRdf?.length ?? 0
+    );
+  } else if (parsed.all || parsed.report) {
+    overview = await extractAllRDF(url);
+    mergedDocuments = (overview.found ?? []).filter((doc) => Boolean(doc));
+    outputDocument = selectPrimaryRdf(overview);
+
+    if (parsed.extendLinks) {
+      const extraRelations = await collectLinkRelationsForUri(url);
+      mergedRelations = mergeRelations(overview.linkRelations ?? [], extraRelations);
+    } else {
+      mergedRelations = overview.linkRelations ?? [];
+    }
+
+    if (parsed.provenance && overview.provenance) {
+      mergedDocuments.push({
+        uri: url,
+        content: overview.provenance,
+        mime: 'text/turtle',
+        format: 'turtle',
+        source: 'provenance',
+      });
+    }
+
+    if (parsed.report && overview.trace) {
+      for (const step of overview.trace) {
+        logger.info(
+          { stage: step.stage, label: step.label, found: step.found, hits: step.hits.length },
+          'Trace %s: %s (%d hit(s))',
+          step.label,
+          step.found ? 'HIT' : 'MISS',
+          step.hits.length
+        );
+      }
+    }
   } else {
     const result = await extractRDF(url);
     outputDocument = result;
 
-    if (parsed.extendLinks || parsed.profile) {
+    if (parsed.extendLinks) {
       const extraRelations = await collectLinkRelationsForUri(url);
       mergedRelations = mergeRelations(result?.linkRelations ?? [], extraRelations);
     }
@@ -158,36 +207,7 @@ export async function runWrxCli(args: string[] = process.argv.slice(2)): Promise
     }
   }
 
-  if (parsed.profile) {
-    if (mergedRelations.length === 0) {
-      mergedRelations = await collectLinkRelationsForUri(url);
-    }
-    let composition = overview?.profileComposition;
-    if (!composition) {
-      const seedProfiles = collectProfileValues(mergedRelations);
-      if (seedProfiles.length > 0) {
-        composition = await resolveProfileComposition(seedProfiles, url, {
-          tracker: new ProvenanceTracker(url),
-          timeout: 8000,
-          visitedUrls: new Set<string>(),
-          linkRelations: mergedRelations,
-        });
-      }
-    }
-    const profiles = composition?.all ?? collectProfileValues(mergedRelations);
-    logger.info(
-      {
-        declared: composition?.declared ?? profiles,
-        inferred: composition?.inferred ?? [],
-        profiles,
-        count: profiles.length,
-      },
-      'Profiles discovered: %d (%d declared, %d inferred via RT-P02)',
-      profiles.length,
-      composition?.declared.length ?? profiles.length,
-      composition?.inferred.length ?? 0
-    );
-  }
+  const relationsForRdf = parsed.extendLinks ? mergedRelations : [];
 
   try {
     if (parsed.output) {
@@ -195,11 +215,14 @@ export async function runWrxCli(args: string[] = process.argv.slice(2)): Promise
         parsed.extendLinks ||
         parsed.all ||
         parsed.report ||
+        parsed.profile ||
         parsed.provenance ||
         mergedDocuments.length > 1 ||
-        mergedRelations.length > 0
+        relationsForRdf.length > 0
       ) {
-        await writeMergedOutputIfRequested(parsed, mergedDocuments, mergedRelations);
+        await writeMergedOutputIfRequested(parsed, mergedDocuments, relationsForRdf, {
+          includeLinkProvenance: parsed.provenance,
+        });
       } else {
         await writeOutputIfRequested(parsed, outputDocument);
       }
@@ -209,24 +232,30 @@ export async function runWrxCli(args: string[] = process.argv.slice(2)): Promise
   }
 
   if (!parsed.output) {
-    if (parsed.provenance) {
-      if (mergedDocuments.length > 0 || mergedRelations.length > 0) {
-        const { content } = await serializeMergedRdf(mergedDocuments, mergedRelations, 'text/turtle');
+    const needsMergedSerialization =
+      parsed.provenance ||
+      parsed.extendLinks ||
+      ((parsed.all || parsed.report || parsed.profile) && mergedDocuments.length > 1);
+
+    if (needsMergedSerialization) {
+      if (mergedDocuments.length > 0 || relationsForRdf.length > 0) {
+        const { content } = await serializeMergedRdf(mergedDocuments, relationsForRdf, 'text/turtle', {
+          includeLinkProvenance: parsed.provenance,
+        });
         console.log(content.trimEnd());
       } else {
-        console.log('No RDF was discovered, thus no provenance was generated.');
+        logger.warn({ uri: url }, 'No RDF was discovered for %s', url);
       }
+    } else if (parsed.all || parsed.report || parsed.profile) {
+      if (mergedDocuments.length === 1) {
+        console.log(mergedDocuments[0].content);
+      } else {
+        logger.warn({ uri: url }, 'No RDF was discovered for %s', url);
+      }
+    } else if (outputDocument) {
+      console.log(outputDocument.content);
     } else {
-      if (parsed.all || parsed.report) {
-        for (const doc of mergedDocuments) {
-          console.log(doc.content);
-        }
-      } else if (outputDocument) {
-        console.log(outputDocument.content);
-      }
-      if (parsed.extendLinks && mergedRelations.length > 0) {
-        console.log(renderLinkRelationsRtwlTurtle(mergedRelations));
-      }
+      logger.warn({ uri: url }, 'No RDF was discovered for %s', url);
     }
   }
 }

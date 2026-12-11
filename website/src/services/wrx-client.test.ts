@@ -1,9 +1,19 @@
-import { describe, it, expect } from 'bun:test';
-import { compactUri, extractProvGraph } from './wrx-client';
+import { describe, it, expect, afterEach } from 'bun:test';
+import {
+  buildCliCommand,
+  compactUri,
+  executeWrxPlayground,
+  extractProvGraph,
+} from './wrx-client';
 import { buildHexLaceGraph } from '../components/Playground/HexLace/graph-builder';
 import { computeHexLaceLayout } from '../components/Playground/HexLace/lattice-layout';
 import { RTWL_NS } from '../../../src/core/constants';
 import { Parser, Store, DataFactory } from 'n3';
+
+const originalFetch = globalThis.fetch;
+afterEach(() => {
+  globalThis.fetch = originalFetch;
+});
 
 const { namedNode, quad } = DataFactory;
 
@@ -156,10 +166,139 @@ describe('wrx-client service', () => {
 
     expect(hexGraph.stations.some((s) => s.badge === 'AGENT' && s.shortLabel === 'wrx v1.0.0')).toBe(true);
     expect(hexGraph.stations.filter((s) => s.badge === 'PLAN')).toHaveLength(2);
-    expect(hexGraph.stations.filter((s) => s.badge === 'ACT')).toHaveLength(2);
+    expect(hexGraph.stations.filter((s) => s.provType === 'activity')).toHaveLength(2);
+    // De-cluttered Agent: only 1 prov:wasAssociatedWith spoke by default
+    expect(hexGraph.threads.filter((t) => t.rel === 'prov:wasAssociatedWith')).toHaveLength(1);
+    // De-cluttered prov:used hidden by default
+    expect(hexGraph.threads.some((t) => t.rel === 'prov:used')).toBe(false);
 
     const layout = computeHexLaceLayout(hexGraph);
     expect(layout.stations.every((s) => Number.isFinite(s.cx) && Number.isFinite(s.cy))).toBe(true);
-    expect(layout.threads.length).toBeGreaterThanOrEqual(6);
+    expect(layout.laneBands.length).toBeGreaterThanOrEqual(2);
+    expect(layout.threads.length).toBeGreaterThanOrEqual(4);
+  });
+
+  it('extracts rtwl:Linkset, prov:hadMember, rtwl:link, and WRX_STRATEGIES step plans into swimlanes', () => {
+    const ttl = `
+      @prefix prov: <http://www.w3.org/ns/prov#> .
+      @prefix rtwl: <https://w3id.org/rt/ns/weblink#> .
+      @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+      <https://github.com/radical-transparency-net/wrx#step-2-link-header> a prov:Plan ;
+          rdfs:label "Step 2: HTTP Link Header & Linkset Discovery Specification" .
+
+      <urn:uuid:act-2> a prov:Activity ;
+          rdfs:label "Step 2: HTTP Link Header & Linkset Discovery" ;
+          prov:qualifiedAssociation [
+              a prov:Association ;
+              prov:hadPlan <https://github.com/radical-transparency-net/wrx#step-2-link-header>
+          ] .
+
+      <urn:uuid:ls-1> a rtwl:Linkset, prov:Entity, prov:Collection ;
+          rdfs:label "Observed Linkset (link-header)" ;
+          prov:wasGeneratedBy <urn:uuid:act-2> ;
+          prov:wasDerivedFrom <https://example.org/item> ;
+          rtwl:link <urn:uuid:wl-1> ;
+          prov:hadMember <urn:uuid:wl-1> .
+
+      <urn:uuid:wl-1> a rtwl:WebLink, prov:Entity ;
+          rtwl:anchor <https://example.org/item> ;
+          rtwl:rel "describedby" ;
+          rtwl:href <https://example.org/item.ttl> ;
+          prov:wasGeneratedBy <urn:uuid:act-2> .
+    `;
+
+    const store = new Store(new Parser().parse(ttl));
+    const provGraph = extractProvGraph(store);
+    expect(provGraph.nodes.some((n) => n.id === 'urn:uuid:ls-1' && n.type === 'entity')).toBe(true);
+    expect(provGraph.nodes.some((n) => n.id === 'urn:uuid:wl-1' && n.type === 'entity')).toBe(true);
+    expect(provGraph.edges.some((e) => e.label === 'prov:hadMember' && e.target === 'urn:uuid:wl-1')).toBe(true);
+    expect(provGraph.edges.some((e) => e.label === 'rtwl:link' && e.target === 'urn:uuid:wl-1')).toBe(true);
+
+    // Default de-cluttered mode collapses UUID nodes and displays readable Linkset origin label
+    const collapsedGraph = buildHexLaceGraph({
+      targetUri: 'https://example.org/item',
+      conceptualUri: 'https://example.org/item',
+      overview: { found: [], notFound: [], trace: [] },
+      linkRelations: [],
+      graphData: provGraph,
+    });
+
+    const planStation = collapsedGraph.stations.find(
+      (s) => s.id === 'https://github.com/radical-transparency-net/wrx#step-2-link-header'
+    );
+    expect(planStation?.shortLabel).toBe('Step 2: Link Header');
+    const linksetStation = collapsedGraph.stations.find((s) => s.id === 'urn:uuid:ls-1');
+    expect(linksetStation?.nodeType).toBe('linkset');
+    expect(linksetStation?.badge).toBe('HEADER');
+    expect(linksetStation?.shortLabel).toBe('HTTP Link Header (1)');
+    expect(collapsedGraph.stations.some((s) => s.id === 'urn:uuid:wl-1')).toBe(false);
+
+    // Expanded UUID mode shows raw WebLink node with bundled rtwl:link · hadMember edge
+    const expandedGraph = buildHexLaceGraph({
+      targetUri: 'https://example.org/item',
+      conceptualUri: 'https://example.org/item',
+      overview: { found: [], notFound: [], trace: [] },
+      linkRelations: [],
+      graphData: provGraph,
+      showWebLinkNodes: true,
+    });
+    expect(expandedGraph.stations.some((s) => s.id === 'urn:uuid:wl-1')).toBe(true);
+    expect(expandedGraph.threads.filter((t) => t.from === 'urn:uuid:ls-1' && t.to === 'urn:uuid:wl-1')).toHaveLength(1);
+    expect(expandedGraph.threads.some((t) => t.label === 'rtwl:link · hadMember')).toBe(true);
+  });
+
+  it('builds CLI command accurately and splits coreTriples, provTriples, rtwlTriples, and cliStdout', async () => {
+    expect(
+      buildCliCommand('https://example.org/res', {
+        all: true,
+        profile: true,
+        provenance: true,
+        extendLinks: false,
+        verbose: true,
+      })
+    ).toBe('bun run wrx.js --all --profile -p -v https://example.org/res');
+
+    const TARGET = 'https://pg.example.org/item';
+    const PROF = 'https://pg.example.org/profile/v1';
+
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url === TARGET) {
+        return new Response('@prefix ex: <https://example.org/> . ex:item ex:name "Dataset A" .', {
+          status: 200,
+          headers: {
+            'content-type': 'text/turtle',
+            'link': `<${PROF}>; rel="profile"`,
+          },
+        });
+      }
+      if (url === PROF) {
+        return new Response(`@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> . <${PROF}> rdfs:label "V1 Profile" .`, {
+          status: 200,
+          headers: { 'content-type': 'text/turtle' },
+        });
+      }
+      return new Response('Not found', { status: 404 });
+    }) as typeof fetch;
+
+    const allRun = await executeWrxPlayground(TARGET, {
+      flags: { all: true, profile: false, provenance: true, extendLinks: true, verbose: false },
+    });
+    expect(allRun.coreTriples.some((t) => t.object === 'Dataset A')).toBe(true);
+    expect(allRun.provTriples.length).toBeGreaterThan(0);
+    expect(allRun.rtwlTriples.length).toBeGreaterThan(0);
+    expect(allRun.cliStdout).toContain('Dataset A');
+    expect(allRun.cliStdout).toContain('prov:Activity');
+    expect(allRun.cliStdout).toContain('rtwl:WebLink');
+    expect(new Parser().parse(allRun.cliStdout).length).toBeGreaterThan(5);
+
+    const profRun = await executeWrxPlayground(TARGET, {
+      flags: { all: true, profile: true, provenance: false, extendLinks: false, verbose: false },
+    });
+    expect(profRun.coreTriples.some((t) => t.object === 'V1 Profile')).toBe(true);
+    expect(profRun.coreTriples.some((t) => t.object === 'Dataset A')).toBe(false);
+    expect(profRun.cliStdout).toContain('V1 Profile');
+    expect(profRun.cliStdout).not.toContain('Dataset A');
   });
 });

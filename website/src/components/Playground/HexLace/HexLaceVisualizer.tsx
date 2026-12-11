@@ -8,6 +8,13 @@ import {
   X,
   ExternalLink,
   Hexagon,
+  Maximize2,
+  Minimize2,
+  ArrowUp,
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+  Crosshair,
 } from 'lucide-react';
 import type {
   DiscoveryOverview,
@@ -132,13 +139,83 @@ export default function HexLaceVisualizer({
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const [showLegend, setShowLegend] = useState(false);
   const [showPlans, setShowPlans] = useState(true);
   const [showAgent, setShowAgent] = useState(true);
   const [showWebLinks, setShowWebLinks] = useState(true);
+  const [showUsedEdges, setShowUsedEdges] = useState(false);
+  const [showWebLinkNodes, setShowWebLinkNodes] = useState(false);
+  const [hoveredStationId, setHoveredStationId] = useState<string | null>(null);
   const [selectedStation, setSelectedStation] = useState<HexStation | null>(null);
   const [selectedThread, setSelectedThread] = useState<HexThread | null>(null);
   const svgRef = useRef<SVGSVGElement | null>(null);
+  const canvasContainerRef = useRef<HTMLDivElement | null>(null);
+
+  const PAN_STEP = 70;
+  const panBy = (dx: number, dy: number) => {
+    setPan((prev) => ({ x: prev.x + dx, y: prev.y + dy }));
+  };
+
+  const resetView = () => {
+    setZoom(1);
+    setPan({ x: 0, y: 0 });
+    setSelectedStation(null);
+    setSelectedThread(null);
+    setHoveredStationId(null);
+  };
+
+  const fitToView = () => {
+    // Measure container & reset cleanly to viewBox fit (100% centered)
+    if (canvasContainerRef.current) {
+      canvasContainerRef.current.getBoundingClientRect();
+    }
+    setZoom(1);
+    setPan({ x: 0, y: 0 });
+  };
+
+  useEffect(() => {
+    if (!isFullscreen || typeof document === 'undefined' || typeof window === 'undefined') {
+      return;
+    }
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setIsFullscreen(false);
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        setPan((prev) => ({ x: prev.x, y: prev.y + PAN_STEP }));
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        setPan((prev) => ({ x: prev.x, y: prev.y - PAN_STEP }));
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        setPan((prev) => ({ x: prev.x + PAN_STEP, y: prev.y }));
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        setPan((prev) => ({ x: prev.x - PAN_STEP, y: prev.y }));
+      } else if (e.key === '+' || e.key === '=') {
+        e.preventDefault();
+        setZoom((z) => Math.min(4.0, z * 1.15));
+      } else if (e.key === '-' || e.key === '_') {
+        e.preventDefault();
+        setZoom((z) => Math.max(0.25, z / 1.15));
+      } else if (e.key === '0') {
+        e.preventDefault();
+        resetView();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isFullscreen]);
 
   const graph = useMemo(
     () =>
@@ -152,8 +229,22 @@ export default function HexLaceVisualizer({
         showPlans,
         showAgent,
         showWebLinks,
+        showUsedEdges,
+        showWebLinkNodes,
       }),
-    [targetUri, conceptualUri, overview, linkRelations, profiles, graphData, showPlans, showAgent, showWebLinks]
+    [
+      targetUri,
+      conceptualUri,
+      overview,
+      linkRelations,
+      profiles,
+      graphData,
+      showPlans,
+      showAgent,
+      showWebLinks,
+      showUsedEdges,
+      showWebLinkNodes,
+    ]
   );
 
   const layout = useMemo(() => computeHexLaceLayout(graph), [graph]);
@@ -169,6 +260,31 @@ export default function HexLaceVisualizer({
     return Array.from(fams);
   }, [graph]);
 
+  // Hover / Selection focus neighborhood calculation
+  const focusStationId = hoveredStationId ?? selectedStation?.id ?? null;
+  const focusState = useMemo(() => {
+    if (!focusStationId && !selectedThread) return null;
+    const focusedThreads = new Set<string>();
+    const focusedStations = new Set<string>();
+
+    if (selectedThread) {
+      focusedThreads.add(selectedThread.id);
+      focusedStations.add(selectedThread.from);
+      focusedStations.add(selectedThread.to);
+    }
+    if (focusStationId) {
+      focusedStations.add(focusStationId);
+      for (const t of graph.threads) {
+        if (t.from === focusStationId || t.to === focusStationId) {
+          focusedThreads.add(t.id);
+          focusedStations.add(t.from);
+          focusedStations.add(t.to);
+        }
+      }
+    }
+    return { focusedThreads, focusedStations };
+  }, [focusStationId, selectedThread, graph.threads]);
+
   const handleDownloadSvg = () => {
     if (!svgRef.current) return;
     const serializer = new XMLSerializer();
@@ -182,21 +298,34 @@ export default function HexLaceVisualizer({
     URL.revokeObjectURL(url);
   };
 
-  const resetView = () => {
-    setZoom(1);
-    setPan({ x: 0, y: 0 });
-    setSelectedStation(null);
-    setSelectedThread(null);
-  };
-
   const handleWheel = (e: React.WheelEvent) => {
     e.preventDefault();
     const factor = e.deltaY > 0 ? 0.92 : 1.09;
-    setZoom((z) => Math.min(2.6, Math.max(0.45, z * factor)));
+    setZoom((z) => Math.min(4.0, Math.max(0.25, z * factor)));
   };
 
   return (
-    <div className={embedded ? '' : 'glass-panel'} style={embedded ? {} : { padding: '20px', marginBottom: '28px' }}>
+    <div
+      className={isFullscreen || embedded ? '' : 'glass-panel'}
+      style={
+        isFullscreen
+          ? {
+              position: 'fixed',
+              inset: 0,
+              zIndex: 1000,
+              background: surf.bg,
+              padding: '16px 20px',
+              display: 'flex',
+              flexDirection: 'column',
+            }
+          : embedded
+          ? {}
+          : { padding: '20px', marginBottom: '28px' }
+      }
+      role={isFullscreen ? 'dialog' : undefined}
+      aria-modal={isFullscreen ? true : undefined}
+      aria-label={isFullscreen ? 'Fullscreen PROV-O Map Viewer' : undefined}
+    >
       {/* Header */}
       <div
         style={{
@@ -212,28 +341,31 @@ export default function HexLaceVisualizer({
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px', flexWrap: 'wrap' }}>
             <Hexagon size={15} color="var(--accent-cyan)" aria-hidden="true" />
             <span className="badge badge-cyan" style={{ fontSize: '0.68rem' }}>
-              PROV-O &amp; WebLinks Map
+              PROV-O &amp; Origin Swimlanes
             </span>
             <span className="badge badge-violet tabular-nums" style={{ fontSize: '0.68rem' }}>
               {graph.stations.length} stations · {graph.threads.length} edges
             </span>
           </div>
           <p style={{ color: 'var(--text-muted)', fontSize: '0.8rem', marginTop: '2px' }}>
-            Visualizing the produced W3C PROV-O lineage (Agent, Plans, Activities, Entities) alongside discovered RFC 8288/9264 web links. Click any station or edge to inspect details.
+            Grouped by discovery step column (Plans → Activities → Origin Linksets → Entities). Hover or click any station or edge to trace its exact lineage &amp; origin.
           </p>
         </div>
 
-        {/* Controls & Layer Filters */}
+        {/* Controls & De-clutter Layer Filters */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
           {[
-            { label: 'Plans', active: showPlans, toggle: () => setShowPlans((v) => !v) },
-            { label: 'Agent', active: showAgent, toggle: () => setShowAgent((v) => !v) },
-            { label: 'WebLinks', active: showWebLinks, toggle: () => setShowWebLinks((v) => !v) },
+            { label: 'Plans', active: showPlans, toggle: () => setShowPlans((v) => !v), hint: 'Show Step Plans' },
+            { label: 'Agent', active: showAgent, toggle: () => setShowAgent((v) => !v), hint: 'Show SoftwareAgent' },
+            { label: 'WebLinks', active: showWebLinks, toggle: () => setShowWebLinks((v) => !v), hint: 'Show discovered target links' },
+            { label: 'prov:used', active: showUsedEdges, toggle: () => setShowUsedEdges((v) => !v), hint: 'Show dashed prov:used activity inputs' },
+            { label: 'WebLink UUIDs', active: showWebLinkNodes, toggle: () => setShowWebLinkNodes((v) => !v), hint: 'Expand intermediate urn:uuid rtwl:WebLink nodes' },
           ].map((flt) => (
             <button
               key={flt.label}
               type="button"
               onClick={flt.toggle}
+              title={flt.hint}
               className="btn-ghost"
               style={{
                 padding: '4px 8px',
@@ -260,16 +392,23 @@ export default function HexLaceVisualizer({
           </button>
           <button
             type="button"
-            onClick={() => setZoom((z) => Math.min(2.6, z + 0.15))}
+            onClick={() => setZoom((z) => Math.min(4.0, z + 0.15))}
             className="btn-secondary"
             style={{ padding: '5px 8px' }}
             aria-label="Zoom in"
           >
             <ZoomIn size={13} aria-hidden="true" />
           </button>
+          <span
+            className="text-mono tabular-nums"
+            style={{ fontSize: '0.71rem', color: 'var(--text-muted)', minWidth: '38px', textAlign: 'center' }}
+            title="Current zoom level"
+          >
+            {Math.round(zoom * 100)}%
+          </span>
           <button
             type="button"
-            onClick={() => setZoom((z) => Math.max(0.45, z - 0.15))}
+            onClick={() => setZoom((z) => Math.max(0.25, z - 0.15))}
             className="btn-secondary"
             style={{ padding: '5px 8px' }}
             aria-label="Zoom out"
@@ -295,6 +434,30 @@ export default function HexLaceVisualizer({
           >
             <Download size={12} aria-hidden="true" />
             <span>SVG</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setIsFullscreen((v) => !v)}
+            className="btn-secondary"
+            style={{
+              padding: '5px 10px',
+              fontSize: '0.74rem',
+              borderColor: isFullscreen ? 'var(--accent-cyan-border)' : undefined,
+              color: isFullscreen ? 'var(--accent-cyan)' : undefined,
+            }}
+            aria-label={isFullscreen ? 'Exit fullscreen viewer' : 'Open fullscreen viewer'}
+          >
+            {isFullscreen ? (
+              <>
+                <Minimize2 size={13} aria-hidden="true" />
+                <span>Exit Fullscreen</span>
+              </>
+            ) : (
+              <>
+                <Maximize2 size={13} aria-hidden="true" />
+                <span>Fullscreen</span>
+              </>
+            )}
           </button>
         </div>
       </div>
@@ -330,9 +493,9 @@ export default function HexLaceVisualizer({
         })}
         <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', marginLeft: 'auto', color: 'var(--text-muted)' }}>
           <span style={{ borderBottom: '2px dashed currentColor', width: '16px', display: 'inline-block' }} />
-          <span>Inferred (RT-P02)</span>
+          <span>Inferred (Step 5)</span>
           <span style={{ borderBottom: '2px dotted currentColor', width: '16px', display: 'inline-block', marginLeft: '8px' }} />
-          <span>prov:used / Crawl</span>
+          <span>Transport / Used</span>
         </div>
       </div>
 
@@ -352,7 +515,7 @@ export default function HexLaceVisualizer({
         >
           <div>
             <div style={{ fontWeight: 700, marginBottom: '6px', color: 'var(--text-primary)' }}>
-              Station Symbology (PROV-O + Web Resources)
+              Station Symbology (PROV-O + Origin Stations)
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
               {(Object.entries(HEX_NODE_TYPES) as Array<[keyof typeof HEX_NODE_TYPES, { label: string }]>).map(
@@ -370,7 +533,7 @@ export default function HexLaceVisualizer({
           </div>
           <div>
             <div style={{ fontWeight: 700, marginBottom: '6px', color: 'var(--text-primary)' }}>
-              Semantic Families &amp; PROV-O Relations
+              Semantic Families &amp; Origin Badges
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
               {(Object.entries(HEX_FAMILIES) as Array<[LinkFamilyKey, (typeof HEX_FAMILIES)[LinkFamilyKey]]>).map(
@@ -397,11 +560,12 @@ export default function HexLaceVisualizer({
         </div>
       )}
 
-      {/* 5-Layer Hex-Lace SVG Canvas */}
+      {/* Step-Column Swimlane SVG Canvas */}
       <div
+        ref={canvasContainerRef}
         style={{
           width: '100%',
-          height: '500px',
+          ...(isFullscreen ? { flex: 1, minHeight: 0, height: 'auto' } : { height: '520px' }),
           background: surf.bg,
           border: '1px solid var(--border-subtle)',
           borderRadius: 'var(--radius-sm)',
@@ -418,7 +582,14 @@ export default function HexLaceVisualizer({
           setPan({ x: e.clientX - dragStart.x, y: e.clientY - dragStart.y });
         }}
         onMouseUp={() => setIsDragging(false)}
-        onMouseLeave={() => setIsDragging(false)}
+        onMouseLeave={() => {
+          setIsDragging(false);
+          setHoveredStationId(null);
+        }}
+        onClick={() => {
+          setSelectedStation(null);
+          setSelectedThread(null);
+        }}
         onWheel={handleWheel}
         role="region"
         aria-label="Interactive PROV-O Map"
@@ -435,6 +606,9 @@ export default function HexLaceVisualizer({
             .mesh-line { fill: none; stroke: ${surf.mesh_stroke}; stroke-opacity: ${surf.mesh_opacity}; stroke-linecap: round; stroke-linejoin: round; }
             .mesh-pin { fill: ${surf.mesh_stroke}; fill-opacity: ${surf.mesh_pin_opacity}; }
             .zone-box { fill: ${surf.zone_fill}; stroke: ${surf.zone_fill}; stroke-opacity: ${surf.zone_border_opacity}; stroke-dasharray: 5 4; stroke-width: 1.15; stroke-linejoin: round; }
+            .lane-band { fill: ${surf.zone_fill}; stroke: ${surf.zone_fill}; stroke-opacity: 0.14; stroke-dasharray: 4 4; stroke-width: 1; }
+            .lane-title { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 10px; font-weight: 800; letter-spacing: 0.08em; fill: ${surf.ink}; opacity: 0.72; }
+            .lane-sub { font-family: 'Inter', system-ui, sans-serif; font-size: 10px; font-weight: 600; fill: ${surf.muted}; opacity: 0.9; }
             .zone-tag-halo { font-family: 'Inter', system-ui, sans-serif; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; fill: none; stroke: ${surf.halo}; stroke-width: 3.5px; stroke-opacity: 0.72; stroke-linejoin: round; }
             .zone-tag { font-family: 'Inter', system-ui, sans-serif; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; fill: ${surf.muted}; }
             .node-hex { fill: ${surf.node_fill}; stroke: ${surf.node_rim}; stroke-width: 2.1; stroke-linejoin: round; }
@@ -442,12 +616,12 @@ export default function HexLaceVisualizer({
             .hub-pin { fill: ${surf.node_rim}; fill-opacity: 0.75; }
             .icon-stroke { fill: none; stroke: ${surf.node_rim}; stroke-linecap: round; stroke-linejoin: round; }
             .icon-fill { fill: ${surf.node_rim}; }
-            .uri-label-halo { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 11px; font-weight: 600; fill: none; stroke: ${surf.halo}; stroke-width: 5px; stroke-linejoin: round; stroke-linecap: round; }
-            .uri-label { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 11px; font-weight: 600; fill: ${surf.ink}; }
-            .rel-label-halo { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 10px; font-weight: 700; fill: none; stroke: ${surf.halo}; stroke-width: 4.5px; stroke-linejoin: round; stroke-linecap: round; }
-            .rel-label { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 10px; font-weight: 700; }
+            .uri-label-halo { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 10.5px; font-weight: 600; fill: none; stroke: ${surf.halo}; stroke-width: 4.5px; stroke-linejoin: round; stroke-linecap: round; }
+            .uri-label { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 10.5px; font-weight: 600; fill: ${surf.ink}; }
+            .rel-label-halo { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 9.5px; font-weight: 700; fill: none; stroke: ${surf.halo}; stroke-width: 4.2px; stroke-linejoin: round; stroke-linecap: round; }
+            .rel-label { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 9.5px; font-weight: 700; }
             .node-badge-bg { fill: ${surf.ink}; }
-            .node-badge-text { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 8.5px; font-weight: 700; fill: ${surf.node_fill}; text-anchor: middle; }
+            .node-badge-text { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 8px; font-weight: 700; fill: ${surf.node_fill}; text-anchor: middle; }
           `}</style>
 
           <defs>
@@ -470,8 +644,27 @@ export default function HexLaceVisualizer({
           <rect className="canvas-bg" x="0" y="0" width={layout.width} height={layout.height} rx="8" />
 
           <g transform={`translate(${pan.x}, ${pan.y}) scale(${zoom})`}>
-            {/* L0: Monochrome Honeycomb Zones */}
+            {/* L0: Step-Column Swimlane Bands & Zones */}
             <g id="layer-zones">
+              {layout.laneBands.map((band, bIdx) => (
+                <g key={band.step}>
+                  <rect
+                    className="lane-band"
+                    x={band.x}
+                    y={band.y}
+                    width={band.width}
+                    height={band.height}
+                    rx="10"
+                    fillOpacity={bIdx % 2 === 0 ? 0.032 : 0.06}
+                  />
+                  <text className="lane-title" x={band.x + 12} y={band.y + 18}>
+                    {band.title}
+                  </text>
+                  <text className="lane-sub" x={band.x + 62} y={band.y + 18}>
+                    {band.subtitle}
+                  </text>
+                </g>
+              ))}
               {layout.zones.map((z) => (
                 <g key={z.id}>
                   <polygon
@@ -499,19 +692,21 @@ export default function HexLaceVisualizer({
               </g>
             </g>
 
-            {/* L2: Transit Threads, Chevrons & Docking Beads */}
+            {/* L2: Elbow-Routed Threads, Chevrons & Docking Beads */}
             <g id="layer-threads">
               {layout.threads.map((tl) => {
                 const fam = HEX_FAMILIES[tl.thread.family];
                 const col = polarity === 'dark' ? fam.dark : fam.light;
                 const stCfg = HEX_THREAD_STYLES[tl.thread.style];
                 const isSelected = selectedThread?.id === tl.thread.id;
+                const isFocused = !focusState || focusState.focusedThreads.has(tl.thread.id);
+                const effOpacity = isFocused ? stCfg.opacity : 0.12;
 
                 return (
                   <g
                     key={tl.thread.id}
-                    style={{ cursor: 'pointer' }}
-                    opacity={stCfg.opacity}
+                    style={{ cursor: 'pointer', transition: 'opacity 140ms ease' }}
+                    opacity={effOpacity}
                     onClick={(e) => {
                       e.stopPropagation();
                       setSelectedStation(null);
@@ -523,13 +718,13 @@ export default function HexLaceVisualizer({
                       d={tl.pathD}
                       fill="none"
                       stroke={col}
-                      strokeWidth={isSelected ? stCfg.stroke_width + 1.4 : stCfg.stroke_width}
+                      strokeWidth={isSelected || (focusState && isFocused) ? stCfg.stroke_width + 1.2 : stCfg.stroke_width}
                       strokeDasharray={stCfg.dasharray ?? undefined}
                       strokeLinecap="round"
                       strokeLinejoin="round"
                     />
-                    <circle cx={tl.startTrimmed.x} cy={tl.startTrimmed.y} r="2.3" fill={col} />
-                    <circle cx={tl.endTrimmed.x} cy={tl.endTrimmed.y} r="2.6" fill={col} />
+                    <circle cx={tl.startTrimmed.x} cy={tl.startTrimmed.y} r="2.2" fill={col} />
+                    <circle cx={tl.endTrimmed.x} cy={tl.endTrimmed.y} r="2.5" fill={col} />
                     {tl.chevrons.map((ch, cIdx) => (
                       <g
                         key={cIdx}
@@ -563,13 +758,17 @@ export default function HexLaceVisualizer({
               {layout.stations.map((sl) => {
                 const st = sl.station;
                 const isSelected = selectedStation?.id === st.id;
+                const isFocused = !focusState || focusState.focusedStations.has(st.id);
                 const innerVerts = pointyHexVertices(sl.cx, sl.cy, sl.innerR);
                 const outerVerts = st.style === 'hub' ? pointyHexVertices(sl.cx, sl.cy, sl.outerR) : [];
 
                 return (
                   <g
                     key={st.id}
-                    style={{ cursor: 'pointer' }}
+                    style={{ cursor: 'pointer', transition: 'opacity 140ms ease' }}
+                    opacity={isFocused ? 1 : 0.18}
+                    onMouseEnter={() => setHoveredStationId(st.id)}
+                    onMouseLeave={() => setHoveredStationId((curr) => (curr === st.id ? null : curr))}
                     onClick={(e) => {
                       e.stopPropagation();
                       setSelectedThread(null);
@@ -621,17 +820,29 @@ export default function HexLaceVisualizer({
               })}
             </g>
 
-            {/* L4: Two-Pass Haloed Labels */}
+            {/* L4: Two-Pass Haloed Labels (focused-aware to avoid pileups) */}
             <g id="layer-labels" pointerEvents="none">
               {layout.threads.map((tl) => {
                 const fam = HEX_FAMILIES[tl.thread.family];
                 const col = polarity === 'dark' ? fam.dark : fam.light;
                 const stCfg = HEX_THREAD_STYLES[tl.thread.style];
+                const isFocusedEdge = Boolean(focusState?.focusedThreads.has(tl.thread.id));
+                const isKeyOriginEdge =
+                  tl.thread.rel !== 'prov:used' &&
+                  tl.thread.rel !== 'prov:wasAssociatedWith' &&
+                  tl.thread.rel !== 'prov:hadPlan';
+                if (!focusState && !isKeyOriginEdge) {
+                  return null;
+                }
+                if (focusState && !isFocusedEdge) {
+                  return null;
+                }
+
                 return (
                   <g
                     key={`lbl-${tl.thread.id}`}
                     transform={`translate(${tl.labelPos.x.toFixed(1)}, ${tl.labelPos.y.toFixed(1)}) rotate(${tl.labelAngleDeg.toFixed(1)})`}
-                    opacity={stCfg.label_opacity}
+                    opacity={isFocusedEdge ? 1 : stCfg.label_opacity}
                   >
                     <text className="rel-label-halo" textAnchor="middle">
                       {tl.thread.label}
@@ -642,26 +853,29 @@ export default function HexLaceVisualizer({
                   </g>
                 );
               })}
-              {layout.stations.map((sl) => (
-                <g key={`slbl-${sl.station.id}`}>
-                  <text
-                    className="uri-label-halo"
-                    x={sl.labelPos.x.toFixed(1)}
-                    y={sl.labelPos.y.toFixed(1)}
-                    textAnchor={sl.labelAnchor}
-                  >
-                    {sl.station.shortLabel}
-                  </text>
-                  <text
-                    className="uri-label"
-                    x={sl.labelPos.x.toFixed(1)}
-                    y={sl.labelPos.y.toFixed(1)}
-                    textAnchor={sl.labelAnchor}
-                  >
-                    {sl.station.shortLabel}
-                  </text>
-                </g>
-              ))}
+              {layout.stations.map((sl) => {
+                const isFocused = !focusState || focusState.focusedStations.has(sl.station.id);
+                return (
+                  <g key={`slbl-${sl.station.id}`} opacity={isFocused ? 1 : 0.16}>
+                    <text
+                      className="uri-label-halo"
+                      x={sl.labelPos.x.toFixed(1)}
+                      y={sl.labelPos.y.toFixed(1)}
+                      textAnchor={sl.labelAnchor}
+                    >
+                      {sl.station.shortLabel}
+                    </text>
+                    <text
+                      className="uri-label"
+                      x={sl.labelPos.x.toFixed(1)}
+                      y={sl.labelPos.y.toFixed(1)}
+                      textAnchor={sl.labelAnchor}
+                    >
+                      {sl.station.shortLabel}
+                    </text>
+                  </g>
+                );
+              })}
             </g>
           </g>
         </svg>
@@ -669,6 +883,7 @@ export default function HexLaceVisualizer({
         {/* Station Inspector Drawer */}
         {selectedStation && (
           <div
+            onClick={(e) => e.stopPropagation()}
             style={{
               position: 'absolute',
               bottom: '12px',
@@ -691,6 +906,11 @@ export default function HexLaceVisualizer({
                 {selectedStation.provType && (
                   <span className="badge badge-emerald" style={{ fontSize: '0.68rem' }}>
                     prov:{selectedStation.provType}
+                  </span>
+                )}
+                {selectedStation.originLabel && (
+                  <span className="badge badge-violet" style={{ fontSize: '0.68rem' }}>
+                    Origin: {selectedStation.originLabel}
                   </span>
                 )}
                 <span className="badge badge-cyan" style={{ fontSize: '0.68rem' }}>
@@ -741,6 +961,7 @@ export default function HexLaceVisualizer({
         {/* Thread / Link Inspector Drawer */}
         {selectedThread && (
           <div
+            onClick={(e) => e.stopPropagation()}
             style={{
               position: 'absolute',
               bottom: '12px',
@@ -763,6 +984,11 @@ export default function HexLaceVisualizer({
                 <span className="badge badge-emerald" style={{ fontSize: '0.68rem' }}>
                   {selectedThread.rel}
                 </span>
+                {selectedThread.originType && (
+                  <span className="badge badge-violet" style={{ fontSize: '0.66rem' }}>
+                    Origin: {selectedThread.originType}
+                  </span>
+                )}
                 <span className="badge badge-amber" style={{ fontSize: '0.66rem' }}>
                   {HEX_FAMILIES[selectedThread.family].label}
                 </span>
@@ -802,6 +1028,105 @@ export default function HexLaceVisualizer({
             >
               <X size={14} aria-hidden="true" />
             </button>
+          </div>
+        )}
+        {/* Fullscreen Navigation Pad & Keyboard Hints */}
+        {isFullscreen && (
+          <div
+            onMouseDown={(e) => e.stopPropagation()}
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              position: 'absolute',
+              bottom: selectedStation || selectedThread ? '96px' : '16px',
+              right: '16px',
+              background: 'var(--bg-surface)',
+              border: '1px solid var(--border-default)',
+              borderRadius: 'var(--radius-sm)',
+              padding: '10px 12px',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: '8px',
+              boxShadow: 'var(--shadow-panel)',
+              zIndex: 20,
+            }}
+            role="group"
+            aria-label="Fullscreen map navigation controls"
+          >
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(3, 28px)',
+                gridTemplateRows: 'repeat(3, 28px)',
+                gap: '4px',
+                alignItems: 'center',
+                justifyItems: 'center',
+              }}
+            >
+              <div />
+              <button
+                type="button"
+                onClick={() => panBy(0, PAN_STEP)}
+                className="btn-secondary"
+                style={{ width: '28px', height: '28px', padding: 0, justifyContent: 'center' }}
+                aria-label="Pan up"
+                title="Pan up (ArrowUp)"
+              >
+                <ArrowUp size={13} aria-hidden="true" />
+              </button>
+              <div />
+
+              <button
+                type="button"
+                onClick={() => panBy(PAN_STEP, 0)}
+                className="btn-secondary"
+                style={{ width: '28px', height: '28px', padding: 0, justifyContent: 'center' }}
+                aria-label="Pan left"
+                title="Pan left (ArrowLeft)"
+              >
+                <ArrowLeft size={13} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={fitToView}
+                className="btn-secondary"
+                style={{ width: '28px', height: '28px', padding: 0, justifyContent: 'center' }}
+                aria-label="Fit to view"
+                title="Fit & center view (0)"
+              >
+                <Crosshair size={13} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() => panBy(-PAN_STEP, 0)}
+                className="btn-secondary"
+                style={{ width: '28px', height: '28px', padding: 0, justifyContent: 'center' }}
+                aria-label="Pan right"
+                title="Pan right (ArrowRight)"
+              >
+                <ArrowRight size={13} aria-hidden="true" />
+              </button>
+
+              <div />
+              <button
+                type="button"
+                onClick={() => panBy(0, -PAN_STEP)}
+                className="btn-secondary"
+                style={{ width: '28px', height: '28px', padding: 0, justifyContent: 'center' }}
+                aria-label="Pan down"
+                title="Pan down (ArrowDown)"
+              >
+                <ArrowDown size={13} aria-hidden="true" />
+              </button>
+              <div />
+            </div>
+
+            <div
+              className="text-mono"
+              style={{ fontSize: '0.66rem', color: 'var(--text-muted)', textAlign: 'center', lineHeight: 1.35 }}
+            >
+              Drag · Scroll zoom · Arrows pan · +/- · Esc
+            </div>
           </div>
         )}
       </div>

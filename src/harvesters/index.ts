@@ -9,5 +9,7 @@ export { harvestHtmlSignposting } from './html-signposting-harvester';
 export { harvestDomainSitemap } from './domain-sitemap-harvester';
 export {
   resolveProfileComposition,
+  extractComposedProfileUrisFromRdf,
+  extractSeedProfilesFromRdf,
   type ProfileCompositionOptions,
 } from './profile-composition';

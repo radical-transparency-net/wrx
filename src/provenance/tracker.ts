@@ -1,3 +1,4 @@
+import { createDeterministicUuidUrn } from '../core/rtwl';
 import {
   type ProvModel,
   type ProvActivity,
@@ -7,6 +8,7 @@ import {
 
 export class ProvenanceTracker {
   private model: ProvModel;
+  private lastActivityId?: string;
 
   constructor(targetUri: string, agentLabel: string = 'wrx v1.0.0') {
     const agentId = globalThis.crypto ? globalThis.crypto.randomUUID() : Math.random().toString(36).slice(2);
@@ -17,13 +19,18 @@ export class ProvenanceTracker {
       activities: new Map(),
       entities: new Map(),
       plans: new Map(),
+      linksets: new Map(),
     };
+  }
+
+  public getLastActivityId(): string | undefined {
+    return this.lastActivityId;
   }
 
   /**
    * Registers and begins an activity.
    */
-  public startActivity(label: string, planUri: string): string {
+  public startActivity(label: string, planUri: string, planLabel?: string): string {
     const id = globalThis.crypto ? globalThis.crypto.randomUUID() : Math.random().toString(36).slice(2);
     const startedAtTime = new Date().toISOString();
 
@@ -37,9 +44,16 @@ export class ProvenanceTracker {
     };
 
     this.model.activities.set(id, activity);
+    this.lastActivityId = id;
 
     if (!this.model.plans.has(planUri)) {
-      this.model.plans.set(planUri, label + ' Specification');
+      const effectivePlanLabel = planLabel ?? label;
+      this.model.plans.set(
+        planUri,
+        effectivePlanLabel.endsWith('Specification')
+          ? effectivePlanLabel
+          : `${effectivePlanLabel} Specification`
+      );
     }
 
     return id;
@@ -76,6 +90,34 @@ export class ProvenanceTracker {
   }
 
   /**
+   * Records an observed `rtwl:WebLink` inside an `rtwl:Linkset` container
+   * linked via `prov:wasGeneratedBy` and `prov:wasDerivedFrom`.
+   */
+  public recordWebLinkObservation(obs: {
+    linkId: string;
+    sourceUri: string;
+    activityId: string;
+    originType: string;
+  }): string {
+    const key = `${obs.activityId}::${obs.originType}::${obs.sourceUri}`;
+    let linkset = this.model.linksets.get(key);
+    if (!linkset) {
+      linkset = {
+        uri: createDeterministicUuidUrn(`linkset::${key}`),
+        sourceUri: obs.sourceUri,
+        activityId: obs.activityId,
+        originType: obs.originType,
+        linkIds: [],
+      };
+      this.model.linksets.set(key, linkset);
+    }
+    if (!linkset.linkIds.includes(obs.linkId)) {
+      linkset.linkIds.push(obs.linkId);
+    }
+    return linkset.uri;
+  }
+
+  /**
    * Records that an entity was derived from another entity.
    */
   public recordDerivation(
@@ -93,11 +135,16 @@ export class ProvenanceTracker {
       this.model.entities.set(targetEntityUri, entity);
     }
 
-    entity.derivations.push({
-      sourceUri: derivedFromUri,
-      activityId,
-      planUri,
-    });
+    const exists = entity.derivations.some(
+      (d) => d.sourceUri === derivedFromUri && d.activityId === activityId
+    );
+    if (!exists) {
+      entity.derivations.push({
+        sourceUri: derivedFromUri,
+        activityId,
+        planUri,
+      });
+    }
   }
 
   /**
@@ -108,10 +155,12 @@ export class ProvenanceTracker {
     payload: string,
     activityId: string,
     planUri: string,
-    derivedFromUri?: string
+    derivedFromUri?: string,
+    extraDerivedFromUris: string[] = []
   ): void {
     const generatedAtTime = new Date().toISOString();
     const source = derivedFromUri || this.model.targetUri;
+    const existing = this.model.entities.get(outputUri);
 
     const entity: ProvEntity = {
       uri: outputUri,
@@ -119,16 +168,16 @@ export class ProvenanceTracker {
       generatedByActivityId: activityId,
       generatedAtTime,
       value: payload,
-      derivations: [
-        {
-          sourceUri: source,
-          activityId,
-          planUri,
-        },
-      ],
+      derivations: existing ? [...existing.derivations] : [],
     };
 
     this.model.entities.set(outputUri, entity);
+
+    for (const derivSource of [source, ...extraDerivedFromUris]) {
+      if (derivSource) {
+        this.recordDerivation(outputUri, derivSource, activityId, planUri);
+      }
+    }
   }
 
   /**

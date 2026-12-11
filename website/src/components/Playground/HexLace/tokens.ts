@@ -73,6 +73,26 @@ export const HEX_SURFACES = {
   },
 } as const;
 
+export const HEX_ORIGIN_META: Record<
+  string,
+  { badge: string; label: string; step: 1 | 2 | 3 | 4 | 5 }
+> = {
+  conneg: { badge: 'CONNEG', label: 'Direct Content Negotiation', step: 1 },
+  'content-negotiation': { badge: 'CONNEG', label: 'Direct Content Negotiation', step: 1 },
+  'link-header': { badge: 'HEADER', label: 'HTTP Link Header', step: 2 },
+  'signposting-link-header': { badge: 'HEADER', label: 'HTTP Link Header', step: 2 },
+  linkset: { badge: 'LINKSET', label: 'RFC 9264 Linkset', step: 2 },
+  'cite-as-pid': { badge: 'PID', label: 'Cite-As PID Fallback', step: 2 },
+  html: { badge: 'HTML', label: 'HTML <link> / Embedded RDF', step: 3 },
+  'signposting-html-link': { badge: 'HTML', label: 'HTML Signposting', step: 3 },
+  'embedded-script': { badge: 'HTML', label: 'Embedded RDF Script', step: 3 },
+  sitemap: { badge: 'SITEMAP', label: 'XML Sitemap / ResourceSync', step: 4 },
+  'sitemap-signposting': { badge: 'SITEMAP', label: 'Sitemap Signposting', step: 4 },
+  'api-catalog': { badge: 'CATALOG', label: 'API Catalog (RFC 9727)', step: 4 },
+  'profile-composition': { badge: 'PROFILE', label: 'Profile Composition', step: 5 },
+  transport: { badge: 'REDIRECT', label: 'HTTP Redirect / Crawl', step: 1 },
+};
+
 export const HEX_THREAD_STYLES: Record<
   ThreadStyleKey,
   {
@@ -269,6 +289,22 @@ export function relToFamily(rel: string): LinkFamilyKey {
     normalized.endsWith('#wasattributedto')
   ) {
     return 'identity';
+  }
+  if (
+    normalized === 'prov:hadmember' ||
+    normalized.endsWith('#hadmember') ||
+    normalized === 'rtwl:link' ||
+    normalized.endsWith('#link')
+  ) {
+    return 'discovery';
+  }
+  if (
+    normalized === 'rtwl:anchor' ||
+    normalized.endsWith('#anchor') ||
+    normalized === 'rtwl:href' ||
+    normalized.endsWith('#href')
+  ) {
+    return 'description';
   }
   if (normalized === 'prov:used' || normalized.endsWith('#used')) {
     return 'transport';

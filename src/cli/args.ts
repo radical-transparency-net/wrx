@@ -2,22 +2,26 @@ import type { ParsedCliArgs } from '../core/types';
 
 const USAGE = `Usage: bun run wrx.js [options] <URI>
 
+Note:
+  stdout emits only valid RDF (or --help text); all logs and diagnostics go to stderr.
+
 Options:
   -h, --help           Show this help message
-  -a, --all            Explore all extraction strategies (RT-P01 to RT-P08)
-  -p, --provenance     Print W3C PROV-O provenance
-  -o, --output <path>  Write extracted RDF to a file
-  -v, --verbose        Enable verbose debug logging
-  --extend-links       Print reified web-link triples (rtwl:WebLink Turtle)
-  --profile            Print declared (RT-P01) & composed (RT-P02) profile URIs
-  --report             Print the discovery trace in a tabular format
+  -a, --all            Run all cascading discovery steps (Steps 1-5)
+  -p, --provenance     Include W3C PROV-O provenance linked to rtwl:Linkset/WebLink
+  -o, --output <path>  Write output RDF to a file (.ttl, .jsonld, .nt, .nq, .n3, .trig)
+  -v, --verbose        Enable verbose debug logging on stderr
+  --extend-links       Include reified web-link triples (rtwl:WebLink Turtle)
+  --profile            Recursively harvest and output RDF from declared & composed profiles
+  --report             Run full discovery and log step-trace diagnostics to stderr
 
 Specification:
   https://radical-transparency.net/spec-linkset-usage-patterns/
 
 Examples:
-  bun run wrx.js https://example.org/dataset
-  bun run wrx.js --all --extend-links --profile https://example.org/dataset
+  bun run wrx.js https://example.org/dataset > metadata.ttl
+  bun run wrx.js --all --extend-links -p https://example.org/dataset > full.ttl
+  bun run wrx.js --profile https://example.org/dataset > profiles.ttl
   bun run wrx.js --all --output output.ttl https://example.org/dataset
 `;
 

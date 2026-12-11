@@ -1,3 +1,5 @@
+import { RTWL_NS } from '../core/constants';
+
 export interface ProvActivity {
   id: string;
   label: string;
@@ -23,6 +25,14 @@ export interface ProvEntity {
   value?: string;
 }
 
+export interface ProvLinksetObservation {
+  uri: string;
+  sourceUri: string;
+  activityId: string;
+  originType: string;
+  linkIds: string[];
+}
+
 export interface ProvModel {
   targetUri: string;
   agentId: string;
@@ -30,6 +40,7 @@ export interface ProvModel {
   activities: Map<string, ProvActivity>;
   entities: Map<string, ProvEntity>;
   plans: Map<string, string>; // planUri -> label
+  linksets: Map<string, ProvLinksetObservation>;
 }
 
 function escapeTurtleLiteral(value: string): string {
@@ -46,7 +57,11 @@ function escapeTurtleLiteral(value: string): string {
 export function serializeProvModelToTurtle(model: ProvModel): string {
   let ttl = `@prefix prov: <http://www.w3.org/ns/prov#> .\n` +
             `@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .\n` +
-            `@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .\n\n`;
+            `@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .\n`;
+  if (model.linksets.size > 0) {
+    ttl += `@prefix rtwl: <${RTWL_NS}> .\n`;
+  }
+  ttl += `\n`;
 
   // 1. Target Resource Entity
   ttl += `# Target Resource\n`;
@@ -96,7 +111,22 @@ export function serializeProvModelToTurtle(model: ProvModel): string {
     }
   }
 
-  // 5. Entities (including outputs and intermediaries)
+  // 5. Linkset Containers
+  if (model.linksets.size > 0) {
+    ttl += `# Linkset Containers\n`;
+    for (const linkset of model.linksets.values()) {
+      ttl += `<${linkset.uri}> a rtwl:Linkset, prov:Entity, prov:Collection ;\n`;
+      ttl += `    rdfs:label "Observed Linkset (${escapeTurtleLiteral(linkset.originType)})" ;\n`;
+      ttl += `    prov:wasGeneratedBy <urn:uuid:${linkset.activityId}> ;\n`;
+      ttl += `    prov:wasDerivedFrom <${linkset.sourceUri}>`;
+      for (const linkId of linkset.linkIds) {
+        ttl += ` ;\n    rtwl:link <${linkId}> ;\n    prov:hadMember <${linkId}>`;
+      }
+      ttl += ` .\n\n`;
+    }
+  }
+
+  // 6. Entities (including outputs and intermediaries)
   if (model.entities.size > 0) {
     ttl += `# Intermediary and Extracted Entities\n`;
     for (const ent of model.entities.values()) {
@@ -116,17 +146,12 @@ export function serializeProvModelToTurtle(model: ProvModel): string {
 
       for (const deriv of ent.derivations) {
         ttl += ` ;\n    prov:wasDerivedFrom <${deriv.sourceUri}>`;
-        if (deriv.activityId || deriv.planUri) {
+        if (deriv.activityId) {
           ttl += ` ;\n    prov:qualifiedDerivation [\n`;
           ttl += `        a prov:Derivation ;\n`;
-          ttl += `        prov:entity <${deriv.sourceUri}>`;
-          if (deriv.activityId) {
-            ttl += ` ;\n        prov:hadActivity <urn:uuid:${deriv.activityId}>`;
-          }
-          if (deriv.planUri) {
-            ttl += ` ;\n        prov:hadPlan <${deriv.planUri}>`;
-          }
-          ttl += `\n    ]`;
+          ttl += `        prov:entity <${deriv.sourceUri}> ;\n`;
+          ttl += `        prov:hadActivity <urn:uuid:${deriv.activityId}>\n`;
+          ttl += `    ]`;
         }
       }
 

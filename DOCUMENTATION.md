@@ -67,20 +67,29 @@ wrx/
 
 ---
 
-## 4-Stage Cascading Discovery Pipeline
+## 5-Step Cascading Discovery Pipeline & PROV-O Plans
 
 ### Stage Execution Order
 
-| Stage | Module | `source` tag | Standards & RT Patterns |
+| Step | `prov:Plan` (`WRX_STRATEGIES`) | Module | Standards & RT Patterns |
 | :---: |---|---|---|
-| **Preflight** | `extractRDF()` (`HEAD`) | `signposting-link-header` / `linkset` | Fair Signposting `HEAD` check |
-| **1** | `conneg-harvester.ts` | `content-negotiation` | RFC 9110 §12 / [RT-P03](https://radical-transparency.net/spec-linkset-usage-patterns/#rt-p03) |
-| **2** | `link-header-harvester.ts` | `signposting-link-header`, `linkset`, `cite-as-pid` | RFC 8288, RFC 9264 / [RT-P01](https://radical-transparency.net/spec-linkset-usage-patterns/#rt-p01), [RT-P03](https://radical-transparency.net/spec-linkset-usage-patterns/#rt-p03), [RT-P04](https://radical-transparency.net/spec-linkset-usage-patterns/#rt-p04), [RT-P08](https://radical-transparency.net/spec-linkset-usage-patterns/#rt-p08) |
-| **3** | `html-signposting-harvester.ts` | `embedded-script`, `signposting-html-link`, `linkset` | W3C HTML5, JSON-LD, FAIR Signposting |
-| **4** | `domain-sitemap-harvester.ts` | `sitemap-signposting` | RFC 9309, ResourceSync, RFC 9727 / [RT-P06](https://radical-transparency.net/spec-linkset-usage-patterns/#rt-p06), [RT-P07](https://radical-transparency.net/spec-linkset-usage-patterns/#rt-p07) |
+| **1** | `Step 1: Direct Content Negotiation` | `conneg-harvester.ts` | RFC 9110 §12 / RT-P03 |
+| **2** | `Step 2: HTTP Link Header & Linkset Discovery` | `link-header-harvester.ts` | RFC 8288, RFC 9264 / RT-P01, RT-P03, RT-P04, RT-P08 |
+| **3** | `Step 3: HTML Signposting & Embedded RDF` | `html-signposting-harvester.ts` | W3C HTML5, JSON-LD, FAIR Signposting |
+| **4** | `Step 4: Domain robots.txt & Sitemap Discovery` | `domain-sitemap-harvester.ts` | RFC 9309, ResourceSync, RFC 9727 / RT-P06, RT-P07 |
+| **5** | `Step 5: Recursive Profile Harvesting` | `profile-composition.ts` | RFC 6906, DX-PROF, `schema:hasPart` / RT-P02 |
 
-- **`extractRDF(uri, options?)`** runs the `HEAD` preflight followed by Stages 1–4 in order, short-circuiting as soon as a valid RDF payload is retrieved.
-- **`extractAllRDF(uri, options?)`** executes all 4 stages exhaustively, runs **RT-P02** recursive profile composition when profiles are discovered (`resolveProfiles !== false`), and returns a `DiscoveryOverview` containing `found`, `notFound`, `trace`, `provenance` (W3C PROV-O Turtle), `linkRelations`, and `profileComposition`.
+- **`extractRDF(uri, options?)`** runs the `HEAD` preflight followed by Steps 1–4 in order, short-circuiting as soon as a valid RDF payload is retrieved.
+- **`extractAllRDF(uri, options?)`** executes Steps 1–4 exhaustively, runs **Step 5** recursive profile composition when profiles are discovered (`resolveProfiles !== false`), and returns a `DiscoveryOverview` containing `found`, `notFound`, `trace`, `provenance` (W3C PROV-O Turtle), `linkRelations`, and `profileComposition`.
+- **`extractProfileRDF(uri, options?)`** discovers declared profile URIs (`rel="profile"`, `profile=` target attributes, and `conformsTo` / `prof:hasProfile` inside harvested RDF), traverses underlying composed profiles (`schema:hasPart`, `prof:isProfileOf` across HTTP headers, linksets, and RDF graphs), and returns the gathered profile RDF payloads in `overview.found` / `overview.profileRdf`.
+
+### W3C PROV-O Linkage to `rtwl:Linkset` & `rtwl:WebLink`
+
+Each cascading step activity records `prov:qualifiedAssociation` referencing the step's `prov:Plan` and chains across steps via `prov:wasInformedBy`. When link relations are observed and combined with `-p` / `--extend-links`:
+
+- Links from an activity and source are grouped into an `rtwl:Linkset` (`a rtwl:Linkset, prov:Entity, prov:Collection`) with `prov:wasGeneratedBy`, `prov:wasDerivedFrom`, `rtwl:link`, and `prov:hadMember`.
+- Each observed link is emitted as a named `<urn:uuid:...>` `rtwl:WebLink, prov:Entity` carrying `prov:wasGeneratedBy <activity>` and `prov:wasDerivedFrom <source>`.
+- Downstream RDF payloads fetched by following a link record `prov:wasDerivedFrom` pointing both to the fetched document URI and to the triggering `<urn:uuid:...>` `rtwl:WebLink` entity (following [W3C PROV-O `wasDerivedFrom`](https://www.w3.org/TR/prov-o/#wasDerivedFrom)).
 
 ---
 
@@ -166,21 +175,24 @@ In `src/harvesters/link-header-harvester.ts`, `harvestLinksetRecursive(linksetUr
 
 ### CLI Options (`src/cli/args.ts`)
 
-- `-h, --help` — Print usage information and specification URL.
-- `-a, --all` — Run all 4 cascade stages exhaustively + RT-P02/P04/P07/P08 discovery.
-- `-p, --provenance` — Output pure W3C PROV-O provenance merged with extracted RDF.
-- `--extend-links` — Output reified `rtwl:WebLink` Turtle triples for discovered links.
-- `--profile` — Discover and log declared (`RT-P01`) and recursively composed (`RT-P02`) profile URIs.
-- `--report` — Run exhaustive discovery for full trace reporting.
+`stdout` emits **only valid RDF** (plus `--help` text when requested). All logs, warnings, profile summaries, and step-trace diagnostics write to **`stderr`**.
+
+- `-h, --help` — Print usage information and specification URL (`stdout`).
+- `-a, --all` — Run all cascading discovery steps (Steps 1–5).
+- `-p, --provenance` — Include W3C PROV-O provenance linked to `rtwl:Linkset` and `rtwl:WebLink` entities.
+- `--extend-links` — Include reified `rtwl:WebLink` Turtle triples for discovered links.
+- `--profile` — Recursively harvest and output all RDF triples for declared & underlying composed profiles.
+- `--report` — Run exhaustive discovery and log step-trace diagnostics to `stderr`.
 - `-o, --output <path>` — Write extracted / merged RDF to disk (format inferred from extension: `.ttl`, `.n3`, `.nt`, `.nq`, `.trig`, `.jsonld`, `.rdf`).
-- `-v, --verbose` — Enable debug logging.
+- `-v, --verbose` — Enable debug logging on `stderr`.
 
 ### Key SDK Exports (`wrx.ts`)
 
 - `extractRDF(uri, options?)` → `Promise<ExtractedRDF | null>`
 - `extractAllRDF(uri, options?)` → `Promise<DiscoveryOverview>`
+- `extractProfileRDF(uri, options?)` → `Promise<DiscoveryOverview>`
 - `extractLinkRelations(uri)` → `Promise<LinkRelationObservation[]>`
 - `resolveProfileComposition(seedProfiles, targetAnchor, ctx, options?)` → `Promise<ProfileCompositionResult>`
-- `renderLinkRelationsRtwlTurtle(relations)` → `string`
-- `relationToRtwlQuads(relation)` → `Quad[]`
-- `RT_SITE_URL`, `RT_SPEC_URL`, `RTWL_NS`, `RTWL_CONTEXT_URL`, `RT_PATTERNS`
+- `renderLinkRelationsRtwlTurtle(relations, options?)` → `string`
+- `relationToRtwlQuads(relation, options?)` & `relationsToProvLinksetQuads(relations)` → `Quad[]`
+- `WRX_REPO_URL`, `WRX_STRATEGIES`, `RT_SITE_URL`, `RT_SPEC_URL`, `RTWL_NS`, `RTWL_CONTEXT_URL`, `RT_PATTERNS`

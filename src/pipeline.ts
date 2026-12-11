@@ -6,7 +6,7 @@ import type {
   ProfileCompositionResult,
   StrategyTraceStep,
 } from './core/types';
-import { RDF_ACCEPT, DEFAULT_USER_AGENT } from './core/constants';
+import { RDF_ACCEPT, DEFAULT_USER_AGENT, WRX_STRATEGIES } from './core/constants';
 import { logger } from './core/logger';
 import { deriveConceptualUri } from './core/uri';
 import { ProvenanceTracker } from './provenance/tracker';
@@ -16,6 +16,7 @@ import {
   harvestHtmlSignposting,
   harvestDomainSitemap,
   resolveProfileComposition,
+  extractSeedProfilesFromRdf,
   type HarvesterContext,
 } from './harvesters/index';
 
@@ -23,46 +24,66 @@ const STAGE_CONFIGS = [
   {
     stage: 1,
     source: 'content-negotiation',
-    label: 'Direct Content Negotiation',
-    standard: 'RFC 9110 / RT-P03',
+    label: WRX_STRATEGIES.STEP_1_CONNEG.label,
+    standard: 'Step 1 (Direct Content Negotiation)',
     fn: harvestConneg,
   },
   {
     stage: 2,
     source: 'signposting-link-header',
-    label: 'HTTP Link Headers & Linkset',
-    standard: 'RFC 8288 / RFC 9264 (RT-P01, P03, P04, P08)',
+    label: WRX_STRATEGIES.STEP_2_LINK_HEADER.label,
+    standard: 'Step 2 (HTTP Link Header & Linkset)',
     fn: harvestLinkHeaders,
   },
   {
     stage: 3,
     source: 'signposting-html-link',
-    label: 'FAIR HTML Signposting & Embedded Scripts',
-    standard: 'W3C HTML5 / FAIR Signposting',
+    label: WRX_STRATEGIES.STEP_3_HTML.label,
+    standard: 'Step 3 (HTML Signposting & Embedded RDF)',
     fn: harvestHtmlSignposting,
   },
   {
     stage: 4,
     source: 'sitemap-signposting',
-    label: 'Domain & Sitemap Discovery',
-    standard: 'RFC 9309 / ResourceSync (RT-P06, P07)',
+    label: WRX_STRATEGIES.STEP_4_SITEMAP.label,
+    standard: 'Step 4 (Domain robots.txt & Sitemap)',
     fn: harvestDomainSitemap,
   },
 ];
 
-function extractSeedProfiles(relations: LinkRelationObservation[]): string[] {
+function collectSeedProfiles(
+  relations: LinkRelationObservation[],
+  rdfDocs: ExtractedRDF[] = [],
+  baseUri = ''
+): { seeds: string[]; seedLinkIds: Map<string, string> } {
   const profiles = new Set<string>();
+  const seedLinkIds = new Map<string, string>();
+
   for (const rel of relations) {
     if (rel.rel === 'profile' && rel.href) {
       profiles.add(rel.href);
+      if (rel.id && !seedLinkIds.has(rel.href)) {
+        seedLinkIds.set(rel.href, rel.id);
+      }
     }
     for (const opt of rel.options ?? []) {
       if (opt.name.toLowerCase() === 'profile' && opt.value?.trim()) {
-        profiles.add(opt.value.trim());
+        const val = opt.value.trim();
+        profiles.add(val);
+        if (rel.id && !seedLinkIds.has(val)) {
+          seedLinkIds.set(val, rel.id);
+        }
       }
     }
   }
-  return [...profiles];
+
+  for (const doc of rdfDocs) {
+    for (const foundProfile of extractSeedProfilesFromRdf(doc.content, doc.mime, doc.url || baseUri)) {
+      profiles.add(foundProfile);
+    }
+  }
+
+  return { seeds: [...profiles], seedLinkIds };
 }
 
 /**
@@ -143,16 +164,16 @@ export async function extractRDF(
   return null;
 }
 
-/**
- * Exhaustive discovery: executes all 4 stages across the target URI and its domain,
- * collecting all available RDF payloads, link relations, RT-P02 profile composition,
- * trace steps, and full W3C PROV-O provenance.
- */
-export async function extractAllRDF(
+async function runExhaustiveStages(
   uri: string,
   options?: DiscoveryOptions
-): Promise<DiscoveryOverview> {
-  logger.info({ uri }, 'Starting RDF discovery cascade (exhaustive mode) for URI: %s', uri);
+): Promise<{
+  ctx: HarvesterContext;
+  tracker: ProvenanceTracker;
+  found: ExtractedRDF[];
+  notFound: string[];
+  trace: StrategyTraceStep[];
+}> {
   const tracker = new ProvenanceTracker(uri);
   const conceptualUri = deriveConceptualUri(uri);
   const timeout = options?.timeout ?? 8000;
@@ -211,16 +232,31 @@ export async function extractAllRDF(
     });
   }
 
-  // RT-P02: Resolve recursive profile composition if any profile URIs were declared
+  return { ctx, tracker, found, notFound, trace };
+}
+
+/**
+ * Exhaustive discovery: executes all 4 stages across the target URI and its domain,
+ * collecting all available RDF payloads, link relations, Step 5 profile composition,
+ * trace steps, and full W3C PROV-O provenance.
+ */
+export async function extractAllRDF(
+  uri: string,
+  options?: DiscoveryOptions
+): Promise<DiscoveryOverview> {
+  logger.info({ uri }, 'Starting RDF discovery cascade (exhaustive mode) for URI: %s', uri);
+  const { ctx, tracker, found, notFound, trace } = await runExhaustiveStages(uri, options);
+
+  // Step 5: Resolve recursive profile composition if any profile URIs were declared
   let profileComposition: ProfileCompositionResult | undefined;
-  const seedProfiles = extractSeedProfiles(ctx.linkRelations ?? []);
-  if (options?.resolveProfiles !== false && seedProfiles.length > 0) {
+  const { seeds, seedLinkIds } = collectSeedProfiles(ctx.linkRelations ?? [], found, uri);
+  if (options?.resolveProfiles !== false && seeds.length > 0) {
     try {
       profileComposition = await resolveProfileComposition(
-        seedProfiles,
+        seeds,
         ctx.conceptualUri || uri,
         ctx,
-        { maxDepth: options?.maxRecursionDepth }
+        { maxDepth: options?.maxRecursionDepth, seedLinkIds }
       );
     } catch {
       // Graceful fallback
@@ -236,5 +272,51 @@ export async function extractAllRDF(
     provenance,
     linkRelations: ctx.linkRelations,
     profileComposition,
+  };
+}
+
+/**
+ * Recursive profile discovery: harvests the target URI's cascading links/RDF
+ * to discover declared `rel="profile"` / `conformsTo` URIs, recursively follows
+ * `schema:hasPart` / `prof:isProfileOf` composition across headers, linksets, and RDF,
+ * and returns the gathered profile RDF payloads in `overview.found` (and `profileRdf`).
+ */
+export async function extractProfileRDF(
+  uri: string,
+  options?: DiscoveryOptions
+): Promise<DiscoveryOverview> {
+  logger.info({ uri }, 'Starting recursive profile RDF discovery for URI: %s', uri);
+  const { ctx, tracker, found, notFound, trace } = await runExhaustiveStages(uri, options);
+
+  let profileComposition: ProfileCompositionResult | undefined;
+  const { seeds, seedLinkIds } = collectSeedProfiles(ctx.linkRelations ?? [], found, uri);
+  if (seeds.length > 0) {
+    try {
+      profileComposition = await resolveProfileComposition(
+        seeds,
+        ctx.conceptualUri || uri,
+        ctx,
+        {
+          maxDepth: options?.maxRecursionDepth,
+          harvestRdf: true,
+          seedLinkIds,
+        }
+      );
+    } catch {
+      // Graceful fallback
+    }
+  }
+
+  const profileRdf = profileComposition?.profileRdf ?? [];
+  const provenance = tracker.toTurtle();
+
+  return {
+    found: profileRdf,
+    notFound,
+    trace,
+    provenance,
+    linkRelations: ctx.linkRelations,
+    profileComposition,
+    profileRdf,
   };
 }

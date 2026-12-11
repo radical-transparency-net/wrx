@@ -1,5 +1,7 @@
 import { describe, expect, test, afterEach } from 'bun:test';
-import { extractRDF, extractAllRDF } from './pipeline';
+import { extractRDF, extractAllRDF, extractProfileRDF } from './pipeline';
+import { extractComposedProfileUrisFromRdf } from './harvesters/profile-composition';
+import { WRX_STRATEGIES } from './core/constants';
 
 const originalFetch = globalThis.fetch;
 afterEach(() => {
@@ -144,5 +146,110 @@ describe('Cascading Discovery Pipeline', () => {
     expect(hit).not.toBeNull();
     expect(hit?.source).toBe('sitemap-signposting');
     expect(hit?.url).toBe(META_TTL);
+  });
+
+  test('records cascading WRX_STRATEGIES plans and chains prov:wasInformedBy across steps', async () => {
+    const URI = 'https://example.org/steps-chain';
+    const META = 'https://example.org/steps-chain.ttl';
+
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url === URI) {
+        return new Response('<html><body>Landing</body></html>', {
+          headers: {
+            'content-type': 'text/html',
+            'link': `<${META}>; rel="describedby"; type="text/turtle"`,
+          },
+        });
+      }
+      if (url === META) {
+        return new Response('@prefix ex: <https://example.org/> . ex:a ex:b ex:c .', {
+          headers: { 'content-type': 'text/turtle' },
+        });
+      }
+      return new Response('Not found', { status: 404 });
+    }) as typeof fetch;
+
+    const overview = await extractAllRDF(URI);
+    expect(overview.provenance).toContain(WRX_STRATEGIES.STEP_1_CONNEG.uri);
+    expect(overview.provenance).toContain(WRX_STRATEGIES.STEP_2_LINK_HEADER.uri);
+    expect(overview.provenance).toContain(WRX_STRATEGIES.STEP_3_HTML.uri);
+    expect(overview.provenance).toContain(WRX_STRATEGIES.STEP_4_SITEMAP.uri);
+    expect(overview.provenance).toContain('prov:wasInformedBy');
+    expect(overview.provenance).toContain('rtwl:Linkset');
+  });
+
+  test('extractComposedProfileUrisFromRdf extracts schema:hasPart and prof:isProfileOf from Turtle and JSON-LD', () => {
+    const ttl = `
+      @prefix schema: <https://schema.org/> .
+      @prefix prof: <http://www.w3.org/ns/dx/prof/> .
+      <https://example.org/p/parent>
+        schema:hasPart <https://example.org/p/child-a> ;
+        prof:isProfileOf <https://example.org/p/base-b> .
+    `;
+    const fromTtl = extractComposedProfileUrisFromRdf(ttl, 'text/turtle', 'https://example.org/p/parent');
+    expect(fromTtl).toEqual([
+      'https://example.org/p/child-a',
+      'https://example.org/p/base-b',
+    ]);
+
+    const jsonld = JSON.stringify({
+      '@id': 'https://example.org/p/parent',
+      'schema:hasPart': [{ '@id': 'https://example.org/p/child-json' }],
+      'prof:isProfileOf': 'https://example.org/p/base-json',
+    });
+    const fromJson = extractComposedProfileUrisFromRdf(jsonld, 'application/ld+json', 'https://example.org/p/parent');
+    expect(fromJson).toEqual([
+      'https://example.org/p/child-json',
+      'https://example.org/p/base-json',
+    ]);
+  });
+
+  test('extractProfileRDF recursively harvests RDF from declared and underlying composed profiles (cycle-safe)', async () => {
+    const TARGET = 'https://example.org/dataset/obs-1';
+    const P1 = 'https://example.org/profiles/marine-parent';
+    const P2 = 'https://example.org/profiles/tabular-child';
+
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url === TARGET) {
+        return new Response('@prefix ex: <https://example.org/data/> . ex:obs ex:value "42" .', {
+          headers: {
+            'content-type': 'text/turtle',
+            'link': `<${P1}>; rel="profile"`,
+          },
+        });
+      }
+      if (url === P1) {
+        return new Response(
+          `
+            @prefix prof: <http://www.w3.org/ns/dx/prof/> .
+            @prefix schema: <https://schema.org/> .
+            <${P1}> a prof:Profile ; schema:hasPart <${P2}> .
+          `,
+          { headers: { 'content-type': 'text/turtle' } }
+        );
+      }
+      if (url === P2) {
+        return new Response(
+          `
+            @prefix prof: <http://www.w3.org/ns/dx/prof/> .
+            @prefix schema: <https://schema.org/> .
+            <${P2}> a prof:Profile ; prof:isProfileOf <${P1}> .
+          `,
+          { headers: { 'content-type': 'text/turtle' } }
+        );
+      }
+      return new Response('Not found', { status: 404 });
+    }) as typeof fetch;
+
+    const result = await extractProfileRDF(TARGET);
+    const joined = result.found.map((d) => d.content).join('\n');
+    expect(result.found).toHaveLength(2);
+    expect(joined).toContain(P1);
+    expect(joined).toContain(P2);
+    expect(joined).not.toContain('ex:value "42"');
+    expect(result.profileComposition?.all).toEqual(expect.arrayContaining([P1, P2]));
+    expect(result.provenance).toContain(WRX_STRATEGIES.STEP_5_PROFILE.uri);
   });
 });

@@ -1,9 +1,12 @@
 import React from 'react';
-import { Search, Loader2, ArrowRight, X } from 'lucide-react';
+import { Search, Loader2, ArrowRight, X, Terminal } from 'lucide-react';
+import { buildCliCommand, type PlaygroundCliFlags } from '../../services/wrx-client';
 
 interface PlaygroundBarProps {
   uri: string;
   setUri: (uri: string) => void;
+  cliFlags: PlaygroundCliFlags;
+  setCliFlags: React.Dispatch<React.SetStateAction<PlaygroundCliFlags>>;
   onExtract: () => void;
   onClear: () => void;
   isRunning: boolean;
@@ -12,6 +15,8 @@ interface PlaygroundBarProps {
 export default function PlaygroundBar({
   uri,
   setUri,
+  cliFlags,
+  setCliFlags,
   onExtract,
   onClear,
   isRunning,
@@ -123,6 +128,107 @@ export default function PlaygroundBar({
           </button>
         </div>
       </form>
+
+      {/* Pre-Run CLI Options & Strategy Selection */}
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: '10px',
+          padding: '10px 14px',
+          marginBottom: '12px',
+          background: 'oklch(1 0 0 / 2%)',
+          border: '1px solid var(--border-subtle)',
+          borderRadius: 'var(--radius-xs)',
+        }}
+        role="group"
+        aria-label="CLI execution flags before running extraction"
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+          <span style={{ color: 'var(--text-muted)', fontSize: '0.76rem', fontWeight: 600 }}>
+            CLI Flags:
+          </span>
+          {(
+            [
+              {
+                key: 'all',
+                label: '--all',
+                hint: 'Exhaustive cascading steps (Steps 1-5)',
+              },
+              {
+                key: 'profile',
+                label: '--profile',
+                hint: 'Recursive profile RDF strategy (stdout = profile RDF)',
+              },
+              {
+                key: 'provenance',
+                label: '-p / --provenance',
+                hint: 'Include W3C PROV-O provenance linked to rtwl:',
+              },
+              {
+                key: 'extendLinks',
+                label: '--extend-links',
+                hint: 'Include reified rtwl:WebLink triples',
+              },
+              {
+                key: 'verbose',
+                label: '-v / --verbose',
+                hint: 'Include DEBUG logs on stderr',
+              },
+            ] as const
+          ).map((flag) => {
+            const active = cliFlags[flag.key];
+            return (
+              <button
+                key={flag.key}
+                type="button"
+                disabled={isRunning}
+                onClick={() =>
+                  setCliFlags((prev) => ({
+                    ...prev,
+                    [flag.key]: !prev[flag.key],
+                  }))
+                }
+                title={flag.hint}
+                className="btn-ghost text-mono"
+                style={{
+                  padding: '4px 9px',
+                  fontSize: '0.73rem',
+                  borderRadius: 'var(--radius-xs)',
+                  background: active ? 'var(--accent-cyan-dim)' : 'transparent',
+                  color: active ? 'var(--accent-cyan)' : 'var(--text-secondary)',
+                  border:
+                    '1px solid ' +
+                    (active ? 'oklch(0.78 0.14 210 / 35%)' : 'var(--border-subtle)'),
+                }}
+                aria-pressed={active}
+              >
+                {flag.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <div
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '6px',
+            maxWidth: '100%',
+            overflowX: 'auto',
+          }}
+        >
+          <Terminal size={12} color="var(--accent-cyan)" aria-hidden="true" />
+          <code
+            className="text-mono"
+            style={{ fontSize: '0.72rem', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}
+          >
+            $ {buildCliCommand(uri, cliFlags)}
+          </code>
+        </div>
+      </div>
 
       {/* Preset pills */}
       <div

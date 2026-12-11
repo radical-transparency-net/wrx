@@ -29,6 +29,16 @@ export interface ThreadLayout {
   labelAngleDeg: number;
 }
 
+export interface LaneBand {
+  step: number;
+  title: string;
+  subtitle: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
 export interface ComputedHexLayout {
   width: number;
   height: number;
@@ -37,6 +47,7 @@ export interface ComputedHexLayout {
   gridR: number;
   stations: StationLayout[];
   threads: ThreadLayout[];
+  laneBands: LaneBand[];
   zones: Array<{
     id: string;
     label: string;
@@ -45,6 +56,14 @@ export interface ComputedHexLayout {
     shade: number;
   }>;
 }
+
+const STEP_BAND_META: Record<number, { title: string; subtitle: string }> = {
+  1: { title: 'STEP 1', subtitle: 'Direct Conneg' },
+  2: { title: 'STEP 2', subtitle: 'Link Header & Linkset' },
+  3: { title: 'STEP 3', subtitle: 'HTML Signposting' },
+  4: { title: 'STEP 4', subtitle: 'Robots & Sitemap' },
+  5: { title: 'STEP 5', subtitle: 'Profile Composition' },
+};
 
 export function hexToPx(col: number, row: number, r: number = HEX_GRID.r): Point {
   const dx = Math.sqrt(3) * r;
@@ -96,21 +115,23 @@ function intersectHexBoundary(
 
 type LabelDir = 'N' | 'S' | 'E' | 'W' | 'NE' | 'SE' | 'NW' | 'SW';
 
-/**
- * Assigns deterministic tiered 60° hex-grid `[col, row]` coordinates:
- * - Top rail (row -4): SoftwareAgent & Plans
- * - Middle rail (row 0): PROV-O Activities chained left-to-right
- * - Lower rail (row 4+): Target / Conceptual Hub + WebLink / Entity stations
- */
-function assignGridCoordinates(
-  graph: HexLaceGraph
-): Map<string, { col: number; row: number; labelDir: LabelDir }> {
+interface StepColumnRange {
+  step: number;
+  startCol: number;
+  endCol: number;
+  centerCol: number;
+}
+
+function assignGridCoordinates(graph: HexLaceGraph): {
+  coords: Map<string, { col: number; row: number; labelDir: LabelDir }>;
+  stepRanges: StepColumnRange[];
+} {
   const coords = new Map<string, { col: number; row: number; labelDir: LabelDir }>();
   const occupied = new Set<string>();
 
   const claim = (id: string, col: number, row: number, labelDir: LabelDir) => {
-    let c = col;
-    let r = row;
+    let c = Math.round(col);
+    let r = Math.round(row);
     while (occupied.has(`${c},${r}`)) {
       c += 3;
     }
@@ -143,26 +164,114 @@ function assignGridCoordinates(
     roleGroups.plan.length > 0 ||
     roleGroups.activity.length > 0;
 
-  if (hasProvRails) {
-    // Top rail (row = -5): SoftwareAgent + Plans
-    roleGroups.agent.forEach((st, idx) => claim(st.id, -5 - idx * 3, -5, 'N'));
-    roleGroups.plan.forEach((st, idx) => claim(st.id, -1 + idx * 4, -5, 'N'));
+  const stepRanges: StepColumnRange[] = [];
 
-    // Middle rail (row = 0): Activities chained cleanly left-to-right
-    roleGroups.activity.forEach((st, idx) =>
-      claim(st.id, -3 + idx * 4, 0, idx % 2 === 0 ? 'N' : 'S')
+  if (hasProvRails) {
+    const presentStepsSet = new Set<number>();
+    for (const st of graph.stations) {
+      if (st.stepCol) presentStepsSet.add(st.stepCol);
+    }
+    const activeSteps = [1, 2, 3, 4, 5].filter((s) => presentStepsSet.has(s));
+    if (activeSteps.length === 0) activeSteps.push(1);
+
+    // Count items per step to allocate clean horizontal band widths
+    let cursorCol = 0;
+    const rangeByStep = new Map<number, StepColumnRange>();
+
+    for (const step of activeSteps) {
+      const acts = roleGroups.activity.filter((s) => (s.stepCol ?? 2) === step);
+      const discoveries = roleGroups.discovery.filter((s) => (s.stepCol ?? 2) === step);
+      const lowers = graph.stations.filter(
+        (s) =>
+          s.id !== graph.hubId &&
+          s.roleGroup !== 'agent' &&
+          s.roleGroup !== 'plan' &&
+          s.roleGroup !== 'activity' &&
+          s.roleGroup !== 'discovery' &&
+          s.roleGroup !== 'target' &&
+          (s.stepCol ?? 2) === step
+      );
+      const actColsNeeded = Math.max(1, acts.length) * 3;
+      const lowerColsNeeded = Math.max(1, Math.min(3, Math.ceil(lowers.length / 2))) * 3;
+      const discColsNeeded = Math.max(1, discoveries.length) * 3;
+      const widthCols = Math.max(5, actColsNeeded, lowerColsNeeded, discColsNeeded);
+
+      const range: StepColumnRange = {
+        step,
+        startCol: cursorCol,
+        endCol: cursorCol + widthCols - 1,
+        centerCol: cursorCol + Math.floor(widthCols / 2),
+      };
+      stepRanges.push(range);
+      rangeByStep.set(step, range);
+      cursorCol += widthCols + 2;
+    }
+
+    const firstRange = stepRanges[0];
+
+    // Row -5: Docked SoftwareAgent (far left) + Plans directly atop each Step band
+    roleGroups.agent.forEach((st, idx) =>
+      claim(st.id, firstRange.startCol - 3 - idx * 3, -5, 'N')
     );
 
-    // Lower rail (row = 5): Central Target Hub + Entities / WebLinks
-    claim(graph.hubId, 0, 5, 'S');
-    roleGroups.target.forEach((st, idx) => claim(st.id, -4 - idx * 3, 5, 'W'));
-    roleGroups.crawl.forEach((st, idx) => claim(st.id, -4 - idx * 4, 8, 'SW'));
-    roleGroups.pid.forEach((st, idx) => claim(st.id, -7 - idx * 3, 5, 'NW'));
-    roleGroups.profile.forEach((st, idx) => claim(st.id, 4 + idx * 4, 3, 'NE'));
-    roleGroups.discovery.forEach((st, idx) => claim(st.id, 4 + idx * 4, 6, 'E'));
-    roleGroups.metadata.forEach((st, idx) => claim(st.id, 4 + idx * 4, 9, 'SE'));
-    roleGroups.representation.forEach((st, idx) => claim(st.id, 0 + idx * 4, 9, 'S'));
-    roleGroups.version.forEach((st, idx) => claim(st.id, -2 + idx * 4, 11, 'S'));
+    for (const st of roleGroups.plan) {
+      const step = st.stepCol ?? 2;
+      const rng = rangeByStep.get(step) ?? firstRange;
+      claim(st.id, rng.centerCol, -5, 'N');
+    }
+
+    // Row -1: Activities aligned cleanly inside each Step column
+    for (const step of activeSteps) {
+      const rng = rangeByStep.get(step)!;
+      const acts = roleGroups.activity.filter((s) => (s.stepCol ?? 2) === step);
+      acts.forEach((act, idx) => {
+        if (acts.length === 1) {
+          claim(act.id, rng.centerCol, -1, 'S');
+        } else {
+          const span = Math.max(3, Math.floor((rng.endCol - rng.startCol) / Math.max(1, acts.length - 1)));
+          const col = rng.startCol + idx * Math.min(4, span);
+          claim(act.id, col, -1, idx % 2 === 0 ? 'N' : 'S');
+        }
+      });
+    }
+
+    // Row 3: Target Hub & Transport Redirects in Step 1, plus Origin Linksets centered in each Step
+    claim(graph.hubId, firstRange.centerCol, 3, 'S');
+    roleGroups.target.forEach((st, idx) =>
+      claim(st.id, firstRange.startCol - 3 - idx * 3, 3, 'W')
+    );
+
+    for (const step of activeSteps) {
+      const rng = rangeByStep.get(step)!;
+      const discoveries = roleGroups.discovery.filter((s) => (s.stepCol ?? 2) === step);
+      discoveries.forEach((disc, idx) => {
+        const offset = discoveries.length === 1 ? 0 : (idx - (discoveries.length - 1) / 2) * 3;
+        claim(disc.id, rng.centerCol + offset, 3, 'S');
+      });
+    }
+
+    // Row 7+: Discovered Entities stacked neatly under their discovering Step column
+    for (const step of activeSteps) {
+      const rng = rangeByStep.get(step)!;
+      const stepEntities = graph.stations.filter(
+        (s) =>
+          s.id !== graph.hubId &&
+          s.roleGroup !== 'agent' &&
+          s.roleGroup !== 'plan' &&
+          s.roleGroup !== 'activity' &&
+          s.roleGroup !== 'discovery' &&
+          s.roleGroup !== 'target' &&
+          (s.stepCol ?? 2) === step
+      );
+      stepEntities.forEach((ent, idx) => {
+        const perRow = Math.max(2, Math.floor((rng.endCol - rng.startCol + 2) / 3));
+        const rIdx = Math.floor(idx / perRow);
+        const cIdx = idx % perRow;
+        const rowOffset = rIdx * 3;
+        const colPos = rng.startCol + cIdx * 3;
+        claim(ent.id, colPos, 7 + rowOffset, rIdx % 2 === 0 ? 'S' : 'E');
+      });
+    }
   } else {
     // Pure WebLink radial layout centered around hub [0, 0]
     claim(graph.hubId, 0, 0, 'S');
@@ -176,7 +285,7 @@ function assignGridCoordinates(
     roleGroups.version.forEach((st, idx) => claim(st.id, 0 + idx * 3, 4, 'S'));
   }
 
-  return coords;
+  return { coords, stepRanges };
 }
 
 function buildFilletedPolyline(pts: Point[], filletR: number): string {
@@ -216,19 +325,29 @@ function buildFilletedPolyline(pts: Point[], filletR: number): string {
   return cmds.join(' ');
 }
 
-function computeChevronsAlongSegment(
-  a: Point,
-  b: Point,
+function computeChevronsAlongPolyline(
+  pts: Point[],
   step: number
 ): Array<{ x: number; y: number; deg: number }> {
+  if (pts.length < 2) return [];
+  const chevrons: Array<{ x: number; y: number; deg: number }> = [];
+  // Pick the longest segment so chevron sits cleanly on a straight run
+  let bestIdx = 0;
+  let bestLen = 0;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const len = Math.hypot(pts[i + 1].x - pts[i].x, pts[i + 1].y - pts[i].y);
+    if (len > bestLen) {
+      bestLen = len;
+      bestIdx = i;
+    }
+  }
+  if (bestLen < 28) return [];
+  const a = pts[bestIdx];
+  const b = pts[bestIdx + 1];
   const dx = b.x - a.x;
   const dy = b.y - a.y;
-  const len = Math.hypot(dx, dy);
-  if (len < 34) return [];
-
   const deg = (Math.atan2(dy, dx) * 180) / Math.PI;
-  const count = Math.max(1, Math.floor((len - 20) / step));
-  const chevrons: Array<{ x: number; y: number; deg: number }> = [];
+  const count = Math.min(2, Math.max(1, Math.floor((bestLen - 20) / (step * 1.4))));
   for (let i = 1; i <= count; i++) {
     const t = i / (count + 1);
     chevrons.push({
@@ -241,11 +360,11 @@ function computeChevronsAlongSegment(
 }
 
 /**
- * Computes full 5-layer geometry for the 60° Hex-Lace SVG visualizer.
+ * Computes full geometry for the Step-Column Swimlane PROV-O Map SVG visualizer.
  */
 export function computeHexLaceLayout(graph: HexLaceGraph): ComputedHexLayout {
   const gridR = HEX_GRID.r;
-  const coordMap = assignGridCoordinates(graph);
+  const { coords: coordMap, stepRanges } = assignGridCoordinates(graph);
 
   const rawPositions = new Map<string, Point>();
   let minX = Infinity;
@@ -263,6 +382,13 @@ export function computeHexLaceLayout(graph: HexLaceGraph): ComputedHexLayout {
     maxY = Math.max(maxY, p.y);
   }
 
+  for (const rng of stepRanges) {
+    const pLeft = hexToPx(rng.startCol - 1, 0, gridR);
+    const pRight = hexToPx(rng.endCol + 1, 0, gridR);
+    minX = Math.min(minX, pLeft.x);
+    maxX = Math.max(maxX, pRight.x);
+  }
+
   if (!Number.isFinite(minX)) {
     minX = 0;
     maxX = 0;
@@ -270,12 +396,12 @@ export function computeHexLaceLayout(graph: HexLaceGraph): ComputedHexLayout {
     maxY = 0;
   }
 
-  const padX = 180;
-  const padY = 110;
+  const padX = 160;
+  const padY = 120;
   const originX = padX - minX;
   const originY = padY - minY;
-  const width = Math.max(760, Math.ceil(maxX - minX + padX * 2));
-  const height = Math.max(460, Math.ceil(maxY - minY + padY * 2));
+  const width = Math.max(820, Math.ceil(maxX - minX + padX * 2));
+  const height = Math.max(500, Math.ceil(maxY - minY + padY * 2));
 
   const stations: StationLayout[] = [];
   const stationById = new Map<string, StationLayout>();
@@ -329,9 +455,9 @@ export function computeHexLaceLayout(graph: HexLaceGraph): ComputedHexLayout {
 
     const badgeRect = st.badge
       ? {
-          x: cx - Math.max(28, st.badge.length * 6.5) / 2,
+          x: cx - Math.max(30, st.badge.length * 6.5) / 2,
           y: cy - outerR - 8,
-          w: Math.max(28, st.badge.length * 6.5),
+          w: Math.max(30, st.badge.length * 6.5),
           h: 14,
         }
       : undefined;
@@ -348,6 +474,7 @@ export function computeHexLaceLayout(graph: HexLaceGraph): ComputedHexLayout {
       labelAnchor,
       badgeRect,
     };
+
     stations.push(sl);
     stationById.set(st.id, sl);
   }
@@ -362,6 +489,9 @@ export function computeHexLaceLayout(graph: HexLaceGraph): ComputedHexLayout {
   }
 
   const threads: ThreadLayout[] = [];
+  const stepUnitPx = Math.sqrt(3) * gridR;
+  let busChannelCounter = 0;
+
   for (const t of graph.threads) {
     const src = stationById.get(t.from);
     const dst = stationById.get(t.to);
@@ -386,23 +516,57 @@ export function computeHexLaceLayout(graph: HexLaceGraph): ComputedHexLayout {
     const pStart = { x: startTrimmed.x + nx * laneOffset, y: startTrimmed.y + ny * laneOffset };
     const pEnd = { x: endTrimmed.x + nx * laneOffset, y: endTrimmed.y + ny * laneOffset };
 
-    const waypoints: Point[] =
-      Math.abs(laneOffset) > 1
-        ? [
-            pStart,
-            {
-              x: (pStart.x + pEnd.x) / 2 + nx * laneOffset * 0.85,
-              y: (pStart.y + pEnd.y) / 2 + ny * laneOffset * 0.85,
-            },
-            pEnd,
-          ]
-        : [pStart, pEnd];
+    let waypoints: Point[];
+    const sameRow = Math.abs(dy) < 12;
+    const sameCol = Math.abs(dx) < 18;
+
+    if (sameCol && Math.abs(laneOffset) < 1) {
+      waypoints = [pStart, pEnd];
+    } else if (sameRow && Math.abs(dx) > stepUnitPx * 6) {
+      // Bypass arch beneath/above same-row stations to avoid slicing through neighbors
+      const archDir = (busChannelCounter % 2 === 0 ? 1 : -1) * (24 + (busChannelCounter % 3) * 8);
+      busChannelCounter++;
+      waypoints = [
+        pStart,
+        { x: pStart.x, y: pStart.y + archDir },
+        { x: pEnd.x, y: pEnd.y + archDir },
+        pEnd,
+      ];
+    } else if (!sameRow && !sameCol && Math.abs(dx) > 48 && Math.abs(dy) > 36) {
+      // Orthogonal bus elbow routing eliminates diagonal spaghetti across columns
+      const busSlot = ((busChannelCounter % 5) - 2) * 7;
+      busChannelCounter++;
+      const midY = (pStart.y + pEnd.y) / 2 + busSlot;
+      waypoints = [
+        pStart,
+        { x: pStart.x, y: midY },
+        { x: pEnd.x, y: midY },
+        pEnd,
+      ];
+    } else if (Math.abs(laneOffset) > 1) {
+      waypoints = [
+        pStart,
+        {
+          x: (pStart.x + pEnd.x) / 2 + nx * laneOffset * 0.85,
+          y: (pStart.y + pEnd.y) / 2 + ny * laneOffset * 0.85,
+        },
+        pEnd,
+      ];
+    } else {
+      waypoints = [pStart, pEnd];
+    }
 
     const pathD = buildFilletedPolyline(waypoints, HEX_GRID.fillet_r);
-    const chevrons = computeChevronsAlongSegment(waypoints[0], waypoints[waypoints.length - 1], HEX_GRID.chevron_step);
+    const chevrons = computeChevronsAlongPolyline(waypoints, HEX_GRID.chevron_step);
 
-    const mid = waypoints.length === 3 ? waypoints[1] : { x: (pStart.x + pEnd.x) / 2, y: (pStart.y + pEnd.y) / 2 };
-    let angleDeg = (Math.atan2(dy, dx) * 180) / Math.PI;
+    const mid =
+      waypoints.length === 4
+        ? { x: (waypoints[1].x + waypoints[2].x) / 2, y: (waypoints[1].y + waypoints[2].y) / 2 - 6 }
+        : waypoints.length === 3
+        ? waypoints[1]
+        : { x: (pStart.x + pEnd.x) / 2, y: (pStart.y + pEnd.y) / 2 - 4 };
+
+    let angleDeg = waypoints.length === 4 ? 0 : (Math.atan2(dy, dx) * 180) / Math.PI;
     if (angleDeg > 90) angleDeg -= 180;
     if (angleDeg < -90) angleDeg += 180;
 
@@ -412,15 +576,33 @@ export function computeHexLaceLayout(graph: HexLaceGraph): ComputedHexLayout {
       startTrimmed: pStart,
       endTrimmed: pEnd,
       chevrons,
-      labelPos: { x: mid.x + nx * 9, y: mid.y + ny * 9 - 2 },
+      labelPos: mid,
       labelAngleDeg: angleDeg,
     });
   }
 
-  // Optional L0 monochrome honeycomb zone around target hub
+  // Build vertical Step Swimlane bands
+  const laneTop = Math.max(24, originY + minY - 66);
+  const laneHeight = Math.max(260, height - laneTop - 32);
+  const laneBands: LaneBand[] = stepRanges.map((rng) => {
+    const leftX = originX + hexToPx(rng.startCol - 1, 0, gridR).x - gridR * 0.7;
+    const rightX = originX + hexToPx(rng.endCol + 1, 0, gridR).x + gridR * 0.7;
+    const meta = STEP_BAND_META[rng.step] ?? { title: `STEP ${rng.step}`, subtitle: 'Discovery' };
+    return {
+      step: rng.step,
+      title: meta.title,
+      subtitle: meta.subtitle,
+      x: leftX,
+      y: laneTop,
+      width: Math.max(150, rightX - leftX),
+      height: laneHeight,
+    };
+  });
+
+  // L0 monochrome honeycomb zone around target hub when no swimlanes exist
   const zones: ComputedHexLayout['zones'] = [];
   const hubStation = stationById.get(graph.hubId);
-  if (hubStation && stations.length >= 2) {
+  if (hubStation && stations.length >= 2 && laneBands.length === 0) {
     const cx = hubStation.cx;
     const cy = hubStation.cy;
     const zR = Math.max(105, Math.min(width, height) * 0.25);
@@ -442,6 +624,7 @@ export function computeHexLaceLayout(graph: HexLaceGraph): ComputedHexLayout {
     gridR,
     stations,
     threads,
+    laneBands,
     zones,
   };
 }

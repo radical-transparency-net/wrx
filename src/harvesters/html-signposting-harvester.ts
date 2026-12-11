@@ -1,12 +1,13 @@
 import type { ExtractedRDF, LinkRelationOption } from '../core/types';
 import { addObservedLink, type HarvesterContext } from './types';
-import { RDF_ACCEPT, DEFAULT_USER_AGENT, RT_PATTERNS } from '../core/constants';
+import { RDF_ACCEPT, DEFAULT_USER_AGENT, WRX_STRATEGIES } from '../core/constants';
 import { logger } from '../core/logger';
 import { baseMime, isRDFMime } from '../core/utils';
 import { parseHtmlDiscovery } from '../parsers/html-link';
 import { harvestLinksetRecursive } from './link-header-harvester';
 
-const HTML_PLAN_URI = RT_PATTERNS.P01;
+const HTML_PLAN_URI = WRX_STRATEGIES.STEP_3_HTML.uri;
+const HTML_PLAN_LABEL = WRX_STRATEGIES.STEP_3_HTML.label;
 
 export async function harvestHtmlSignposting(ctx: HarvesterContext): Promise<ExtractedRDF[]> {
   const hits: ExtractedRDF[] = [];
@@ -46,7 +47,11 @@ export async function harvestHtmlSignposting(ctx: HarvesterContext): Promise<Ext
 
   if (!htmlText) return hits;
 
-  const actId = ctx.tracker.startActivity('HTML Signposting & Embedded Discovery', HTML_PLAN_URI);
+  const actId = ctx.tracker.startActivity(HTML_PLAN_LABEL, HTML_PLAN_URI, HTML_PLAN_LABEL);
+  if (ctx.lastActivityId) {
+    ctx.tracker.recordInformedBy(actId, ctx.lastActivityId);
+  }
+  ctx.lastActivityId = actId;
   ctx.tracker.recordUsage(actId, ctx.targetUri);
 
   try {
@@ -58,12 +63,13 @@ export async function harvestHtmlSignposting(ctx: HarvesterContext): Promise<Ext
     }
 
     // Record all HTML <link> elements as observed links
+    const observedLinkByHref = new Map<string, string>();
     for (const link of discovery.links) {
       const opts: LinkRelationOption[] = [];
       if (link.type) opts.push({ name: 'type', value: link.type });
       if (link.profile) opts.push({ name: 'profile', value: link.profile });
       for (const relToken of link.rel) {
-        addObservedLink(ctx, {
+        const obs = addObservedLink(ctx, {
           anchor: ctx.targetUri,
           rel: relToken,
           href: link.href,
@@ -71,7 +77,11 @@ export async function harvestHtmlSignposting(ctx: HarvesterContext): Promise<Ext
           options: opts.length > 0 ? opts : undefined,
           style: 'declared',
           origin: { type: 'html', sourceUri: ctx.targetUri },
+          activityId: actId,
         });
+        if (obs?.id && !observedLinkByHref.has(link.href)) {
+          observedLinkByHref.set(link.href, obs.id);
+        }
       }
     }
 
@@ -126,9 +136,20 @@ export async function harvestHtmlSignposting(ctx: HarvesterContext): Promise<Ext
 
           if (isRDFMime(mime) && body.trim().length > 0) {
             const outputUri = `${ctx.targetUri}#metadata`;
+            const triggerLinkId = observedLinkByHref.get(linkTarget);
 
             ctx.tracker.recordDerivation(linkTarget, ctx.targetUri, actId, HTML_PLAN_URI);
-            ctx.tracker.recordOutput(outputUri, body, actId, HTML_PLAN_URI, linkTarget);
+            if (triggerLinkId) {
+              ctx.tracker.recordDerivation(linkTarget, triggerLinkId, actId, HTML_PLAN_URI);
+            }
+            ctx.tracker.recordOutput(
+              outputUri,
+              body,
+              actId,
+              HTML_PLAN_URI,
+              linkTarget,
+              triggerLinkId ? [triggerLinkId] : []
+            );
 
             hits.push({
               uri: ctx.targetUri,

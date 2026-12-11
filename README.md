@@ -39,6 +39,7 @@ bun add github:cedricdcc/wrx
 import {
   extractRDF,
   extractAllRDF,
+  extractProfileRDF,
   extractLinkRelations,
   resolveProfileComposition,
   renderLinkRelationsRtwlTurtle,
@@ -51,18 +52,29 @@ if (result) {
   console.log(result.source, result.format, result.url);
 }
 
-// 2. Exhaustive cascade + link relations + RT-P02 recursive profile composition
+// 2. Exhaustive cascade + link relations + recursive profile composition
 const overview = await extractAllRDF("https://example.org/dataset");
 console.log(overview.profileComposition?.declared, overview.profileComposition?.inferred);
 
-// 3. Reified rtwl:WebLink Turtle output for observed links
+// 3. Recursive profile RDF harvesting (--profile behavior)
+const profileOverview = await extractProfileRDF("https://example.org/dataset");
+console.log(profileOverview.profileRdf);
+
+// 4. Reified rtwl:WebLink Turtle output (with optional PROV-O linkage)
 const links = await extractLinkRelations("https://example.org/dataset");
-console.log(renderLinkRelationsRtwlTurtle(links));
+console.log(renderLinkRelationsRtwlTurtle(links, { includeProvenance: true }));
 ```
 
 When working in this repository directly, import from `./wrx.js`.
 
 ### CLI
+
+`stdout` strictly emits **only valid RDF** (plus `--help` text when requested). All progress logs, warnings, profile counts, and step-trace diagnostics are written strictly to **`stderr`**, so you can cleanly separate RDF data from execution logs:
+
+```sh
+# Pipe pure RDF to a file and capture diagnostics on stderr
+bun run wrx.js --all --extend-links -p https://example.org/dataset > graph.ttl 2> wrx.log
+```
 
 Quick first-match mode:
 
@@ -76,61 +88,41 @@ Show CLI help:
 bun run wrx.js --help
 ```
 
-Explore all 4 extraction stages + RT-P02/P04/P07/P08 traversal:
+Explore all cascading discovery steps (Steps 1–5) + linkset/PID fallback traversal:
 
 ```sh
 bun run wrx.js --all https://example.org/dataset
 ```
 
-Output reified web-link relations using the `rtwl:` vocabulary (`rtwl:WebLink` / `rtwl:TargetAttribute`):
+Output collected RDF merged with reified web-link triples (`rtwl:WebLink` / `rtwl:TargetAttribute`):
 
 ```sh
 bun run wrx.js --extend-links https://example.org/dataset
 ```
 
-Example `rtwl:` output:
-
-```turtle
-@prefix rtwl: <https://w3id.org/rt/ns/weblink#> .
-
-[] a rtwl:WebLink ;
-   rtwl:anchor <https://example.org/resource> ;
-   rtwl:rel "alternate" ;
-   rtwl:href <https://example.org/resource.ttl> ;
-   rtwl:attribute [
-       a rtwl:TargetAttribute ;
-       rtwl:key "type" ;
-       rtwl:value "text/turtle"
-   ] , [
-       a rtwl:TargetAttribute ;
-       rtwl:key "profile" ;
-       rtwl:value <https://example.org/profiles/marine-ctd-v2>
-   ] .
-```
-
-Enable RT-P01 & RT-P02 recursive profile discovery summary (reports both directly declared profiles and profiles inherited via `http://schema.org/hasPart`):
+Include W3C PROV-O provenance (`-p`), linking cascading `Step 1`–`Step 5` `prov:Plan` activities via `prov:wasInformedBy` to `rtwl:Linkset` containers, named `rtwl:WebLink` entities (`prov:wasGeneratedBy`, `prov:wasDerivedFrom`), and downstream extracted RDF outputs:
 
 ```sh
-bun run wrx.js --profile https://example.org/dataset
+bun run wrx.js --all --extend-links -p https://example.org/dataset
 ```
 
-Include W3C PROV-O provenance lineage (`-p`) or print discovery trace (`--report`):
+Recursively harvest and output all RDF triples belonging to declared profiles and their composed sub-profiles (`schema:hasPart`, `prof:isProfileOf`):
 
 ```sh
-bun run wrx.js -p https://example.org/dataset
-bun run wrx.js --report https://example.org/dataset
+bun run wrx.js --profile https://example.org/dataset > profiles.ttl
 ```
 
-Write the extracted (and optionally merged `rtwl:` + `prov:`) RDF to a file chosen by extension:
+Print discovery trace diagnostics to `stderr` (`--report`) or write merged RDF directly to a file (`-o`):
 
 ```sh
-bun run wrx.js --output dataset.ttl https://example.org/dataset
+bun run wrx.js --report https://example.org/dataset 2> trace.log
+bun run wrx.js --all --extend-links -p --output dataset.ttl https://example.org/dataset
 ```
 
-Flags can be combined with verbose debug logging (`-v`):
+Flags can be combined with verbose debug logging on `stderr` (`-v`):
 
 ```sh
-bun run wrx.js --all --extend-links --profile -v https://example.org/dataset
+bun run wrx.js --all --extend-links -p -v https://example.org/dataset > out.ttl 2> debug.log
 ```
 
-This package targets Bun runtime APIs. See [DOCUMENTATION.md](./DOCUMENTATION.md) for full architecture, RT pattern details, and API reference.
+This package targets Bun runtime APIs. See [DOCUMENTATION.md](./DOCUMENTATION.md) for full architecture, PROV-O / `rtwl:` linkage details, and API reference.

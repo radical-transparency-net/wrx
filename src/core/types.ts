@@ -62,6 +62,7 @@ export interface DiscoveryOverview {
   provenance?: string;
   linkRelations?: LinkRelationObservation[];
   profileComposition?: ProfileCompositionResult;
+  profileRdf?: ExtractedRDF[];
 }
 
 export type RDFOverview = DiscoveryOverview;
@@ -92,6 +93,7 @@ export interface LinkRelationOrigin {
 }
 
 export interface LinkRelationObservation {
+  id?: string
   anchor?: string
   rel: string
   href: string
@@ -101,6 +103,8 @@ export interface LinkRelationObservation {
   options?: LinkRelationOption[]
   origin?: LinkRelationOrigin
   style?: 'declared' | 'inferred' | 'transport'
+  activityId?: string
+  observedAt?: string
 }
 
 export interface ProfileCompositionNode {
@@ -118,6 +122,7 @@ export interface ProfileCompositionResult {
   all: string[]
   nodes: ProfileCompositionNode[]
   relations: LinkRelationObservation[]
+  profileRdf?: ExtractedRDF[]
 }
 
 export interface ParsedCliArgs {

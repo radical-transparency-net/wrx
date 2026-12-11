@@ -4,7 +4,7 @@ import { DataFactory, Parser, Writer } from 'n3';
 import jsonld from 'jsonld';
 import { logger } from '../core/logger';
 import { RTWL_NS } from '../core/constants';
-import { relationToRtwlQuads } from '../core/rtwl-quads';
+import { relationToRtwlQuads, relationsToProvLinksetQuads } from '../core/rtwl-quads';
 
 import type { LinkRelationObservation } from '../core/types';
 import type { ExtractedRDF } from '../core/types';
@@ -121,19 +121,25 @@ function parseRdfText(content: string, mime: string, baseIRI?: string): Promise<
 
 async function mergeRdfDocuments(
   documents: ExtractedRDF[],
-  relations: LinkRelationObservation[]
+  relations: LinkRelationObservation[],
+  options?: { includeLinkProvenance?: boolean }
 ): Promise<ReturnType<typeof DataFactory.quad>[]> {
   const seen = new Set<string>();
   const merged: ReturnType<typeof DataFactory.quad>[] = [];
+  const includeLinkProvenance = options?.includeLinkProvenance === true;
+
+  const pushQuad = (quad: ReturnType<typeof DataFactory.quad>) => {
+    const key = JSON.stringify(quad);
+    if (seen.has(key)) return;
+    seen.add(key);
+    merged.push(quad);
+  };
 
   for (const document of documents) {
     try {
       const quads = await parseRdfText(document.content, document.mime, (document as any).url || document.uri);
       for (const quad of quads) {
-        const key = JSON.stringify(quad);
-        if (seen.has(key)) continue;
-        seen.add(key);
-        merged.push(quad);
+        pushQuad(quad);
       }
     } catch (error) {
       logger.warn({ error }, 'Skipping document for merging: %s', error instanceof Error ? error.message : String(error));
@@ -141,11 +147,14 @@ async function mergeRdfDocuments(
   }
 
   for (const relation of relations) {
-    for (const quad of relationToRtwlQuads(relation)) {
-      const key = JSON.stringify(quad);
-      if (seen.has(key)) continue;
-      seen.add(key);
-      merged.push(quad);
+    for (const quad of relationToRtwlQuads(relation, { includeProvenance: includeLinkProvenance })) {
+      pushQuad(quad);
+    }
+  }
+
+  if (includeLinkProvenance && relations.length > 0) {
+    for (const quad of relationsToProvLinksetQuads(relations)) {
+      pushQuad(quad);
     }
   }
 
@@ -155,6 +164,8 @@ async function mergeRdfDocuments(
 const DEFAULT_PREFIXES: Record<string, string> = {
   prov: 'http://www.w3.org/ns/prov#',
   rtwl: RTWL_NS,
+  rdfs: 'http://www.w3.org/2000/01/rdf-schema#',
+  xsd: 'http://www.w3.org/2001/XMLSchema#',
 };
 
 async function serializeMergedQuads(
@@ -281,9 +292,10 @@ export async function writeRdfOutput(document: ExtractedRDF, outputPath: string)
 export async function serializeMergedRdf(
   documents: ExtractedRDF[],
   relations: LinkRelationObservation[],
-  outputMime = 'text/turtle'
+  outputMime = 'text/turtle',
+  options?: { includeLinkProvenance?: boolean }
 ): Promise<{ content: string; tripleCount: number }> {
-  const merged = await mergeRdfDocuments(documents, relations);
+  const merged = await mergeRdfDocuments(documents, relations, options);
   const content = await serializeMergedQuads(merged, outputMime);
   return { content, tripleCount: merged.length };
 }
@@ -291,10 +303,11 @@ export async function serializeMergedRdf(
 export async function writeMergedRdfOutput(
   documents: ExtractedRDF[],
   relations: LinkRelationObservation[],
-  outputPath: string
+  outputPath: string,
+  options?: { includeLinkProvenance?: boolean }
 ): Promise<ResolvedOutputTarget> {
   const target = resolveOutputTarget(outputPath);
-  const { content, tripleCount } = await serializeMergedRdf(documents, relations, target.mime);
+  const { content, tripleCount } = await serializeMergedRdf(documents, relations, target.mime, options);
   await Bun.write(target.path, content);
   return { ...target, tripleCount };
 }

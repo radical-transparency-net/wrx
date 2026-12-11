@@ -37,13 +37,24 @@ export {
   RTWL_NS,
   RTWL_CONTEXT_URL,
   RT_PATTERNS,
+  WRX_REPO_URL,
+  WRX_STRATEGIES,
 } from './src/core/constants';
 export {
   renderLinkRelationsRtwlTurtle,
   collectTargetAttributes,
 } from './src/core/rtwl';
-export { relationToRtwlQuads } from './src/core/rtwl-quads';
-export { extractRDF, extractAllRDF, extractRDF as default, extractRDF as wrx } from './src/pipeline';
+export {
+  relationToRtwlQuads,
+  relationsToProvLinksetQuads,
+} from './src/core/rtwl-quads';
+export {
+  extractRDF,
+  extractAllRDF,
+  extractProfileRDF,
+  extractRDF as default,
+  extractRDF as wrx,
+} from './src/pipeline';
 export { collectLinkRelationsForUri, collectLinkRelationsForUri as extractLinkRelations } from './src/cli/link-relations';
 export { resolveProfileComposition } from './src/harvesters/profile-composition';
 export { deriveConceptualUri, parseUriInfo, resolveRelativeUrl } from './src/core/uri';

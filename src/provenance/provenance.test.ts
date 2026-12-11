@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { Parser } from 'n3';
 import { ProvenanceTracker } from './tracker';
 
 describe('Pure W3C PROV-O Provenance Tracker', () => {
@@ -59,5 +60,39 @@ describe('Pure W3C PROV-O Provenance Tracker', () => {
     expect(ttl).toContain('prov:wasInformedBy');
     expect(ttl).toContain('prov:wasDerivedFrom <https://example.org/robots.txt>');
     expect(ttl).toContain('prov:wasDerivedFrom <https://example.org/sitemap.xml>');
+  });
+
+  test('links rtwl:Linkset and triggering rtwl:WebLink via wasDerivedFrom without hadPlan on Derivation', () => {
+    const tracker = new ProvenanceTracker('https://example.org/dataset/2');
+    const actId = tracker.startActivity(
+      'Step 2: HTTP Link Header & Linkset Discovery',
+      'https://github.com/radical-transparency-net/wrx#step-2-link-header'
+    );
+    const linkId = 'urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+    const linksetUri = tracker.recordWebLinkObservation({
+      linkId,
+      sourceUri: 'https://example.org/dataset/2',
+      activityId: actId,
+      originType: 'link-header',
+    });
+    tracker.recordOutput(
+      'https://example.org/dataset/2#metadata',
+      '@prefix dcat: <http://www.w3.org/ns/dcat#> .',
+      actId,
+      'https://github.com/radical-transparency-net/wrx#step-2-link-header',
+      'https://example.org/dataset/2.ttl',
+      [linkId]
+    );
+    tracker.endActivity(actId);
+
+    const ttl = tracker.toTurtle();
+    expect(ttl).toContain(`<${linksetUri}> a rtwl:Linkset, prov:Entity, prov:Collection`);
+    expect(ttl).toContain(`rtwl:link <${linkId}>`);
+    expect(ttl).toContain(`prov:hadMember <${linkId}>`);
+    expect(ttl).toContain(`prov:wasDerivedFrom <${linkId}>`);
+    expect(ttl).not.toMatch(/a prov:Derivation[\s\S]*?prov:hadPlan/);
+
+    const quads = new Parser().parse(ttl);
+    expect(quads.length).toBeGreaterThanOrEqual(15);
   });
 });

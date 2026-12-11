@@ -1,47 +1,51 @@
 import type { ExtractedRDF, LinkRelationOption } from '../core/types';
 import { addObservedLink, type HarvesterContext } from './types';
-import { RDF_ACCEPT, DEFAULT_USER_AGENT, RT_PATTERNS } from '../core/constants';
+import { RDF_ACCEPT, DEFAULT_USER_AGENT, WRX_STRATEGIES } from '../core/constants';
 import { logger } from '../core/logger';
 import { baseMime, isRDFMime } from '../core/utils';
 import { parseRobotsTxtSitemaps } from '../parsers/robots-txt';
 import { parseSitemapXml, type SitemapLink } from '../parsers/sitemap-xml';
 import { parseLinksetJson, parseLinksetText } from '../parsers/rfc9264-linkset';
 
-const ROBOTS_PLAN_URI = 'https://www.rfc-editor.org/rfc/rfc9309';
-const SITEMAP_PLAN_URI = RT_PATTERNS.P06;
-const API_CATALOG_PLAN_URI = RT_PATTERNS.P07;
+const SITEMAP_PLAN_URI = WRX_STRATEGIES.STEP_4_SITEMAP.uri;
+const SITEMAP_PLAN_LABEL = WRX_STRATEGIES.STEP_4_SITEMAP.label;
 
 function recordSitemapLinks(
   anchor: string,
   links: SitemapLink[],
   sourceUri: string,
-  ctx: HarvesterContext
-): string[] {
+  ctx: HarvesterContext,
+  activityId: string
+): { apiCatalogUris: string[]; linkIdsByHref: Map<string, string> } {
   const apiCatalogUris: string[] = [];
+  const linkIdsByHref = new Map<string, string>();
   for (const link of links) {
     const opts: LinkRelationOption[] = [];
     if (link.type) opts.push({ name: 'type', value: link.type });
     if (link.profile) opts.push({ name: 'profile', value: link.profile });
     for (const relToken of link.rel) {
-      addObservedLink(ctx, {
+      const obs = addObservedLink(ctx, {
         anchor,
         rel: relToken,
         href: link.href,
         options: opts.length > 0 ? opts : undefined,
         style: 'declared',
         origin: { type: 'sitemap', sourceUri },
+        activityId,
       });
+      if (obs?.id && !linkIdsByHref.has(link.href)) {
+        linkIdsByHref.set(link.href, obs.id);
+      }
       if (relToken === 'api-catalog' && !apiCatalogUris.includes(link.href)) {
         apiCatalogUris.push(link.href);
       }
     }
   }
-  return apiCatalogUris;
+  return { apiCatalogUris, linkIdsByHref };
 }
 
 /**
- * Inspects an RFC 9727 `api-catalog` document according to **RT-P07 (Catalogue Assistance)**:
- * https://radical-transparency.net/spec-linkset-usage-patterns/#rt-p07
+ * Inspects an RFC 9727 `api-catalog` document discovered during Step 4.
  */
 async function inspectApiCatalog(
   catalogUrl: string,
@@ -52,12 +56,13 @@ async function inspectApiCatalog(
   if (ctx.visitedUrls.has(visitedKey)) return;
   ctx.visitedUrls.add(visitedKey);
 
-  const actId = ctx.tracker.startActivity('RT-P07 API Catalog Inspection', API_CATALOG_PLAN_URI);
+  const actId = ctx.tracker.startActivity('Step 4: API Catalog Inspection', SITEMAP_PLAN_URI, SITEMAP_PLAN_LABEL);
   ctx.tracker.recordUsage(actId, catalogUrl);
   ctx.tracker.recordInformedBy(actId, parentActId);
+  ctx.lastActivityId = actId;
 
   try {
-    logger.info({ url: catalogUrl, pattern: 'RT-P07', stage: 4 }, 'Stage 4 (RT-P07): Inspecting api-catalog %s', catalogUrl);
+    logger.info({ url: catalogUrl, stage: 4 }, 'Stage 4: Inspecting api-catalog %s', catalogUrl);
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), Math.min(ctx.timeout, 4000));
     const res = await fetch(catalogUrl, {
@@ -78,7 +83,7 @@ async function inspectApiCatalog(
       (body.trim().startsWith('{') && body.includes('linkset'));
     if (!isLinkset) return;
 
-    ctx.tracker.recordDerivation(catalogUrl, ctx.targetUri, actId, API_CATALOG_PLAN_URI);
+    ctx.tracker.recordDerivation(catalogUrl, ctx.targetUri, actId, SITEMAP_PLAN_URI);
 
     const entries =
       ct.includes('application/linkset+json') || body.trim().startsWith('{')
@@ -98,6 +103,7 @@ async function inspectApiCatalog(
           options: opts.length > 0 ? opts : undefined,
           style: 'declared',
           origin: { type: 'api-catalog', sourceUri: catalogUrl },
+          activityId: actId,
         });
       }
     }
@@ -123,7 +129,11 @@ export async function harvestDomainSitemap(ctx: HarvesterContext): Promise<Extra
   const discoveredApiCatalogs = new Set<string>();
 
   // 1. Interrogate robots.txt
-  const robotsActId = ctx.tracker.startActivity('Interrogate Host robots.txt', ROBOTS_PLAN_URI);
+  const robotsActId = ctx.tracker.startActivity('Step 4: Host robots.txt Interrogation', SITEMAP_PLAN_URI, SITEMAP_PLAN_LABEL);
+  if (ctx.lastActivityId) {
+    ctx.tracker.recordInformedBy(robotsActId, ctx.lastActivityId);
+  }
+  ctx.lastActivityId = robotsActId;
   ctx.tracker.recordUsage(robotsActId, ctx.targetUri);
 
   try {
@@ -138,13 +148,14 @@ export async function harvestDomainSitemap(ctx: HarvesterContext): Promise<Extra
 
     if (robotsRes.ok) {
       const robotsText = await robotsRes.text();
-      ctx.tracker.recordDerivation(robotsUrl, ctx.targetUri, robotsActId, ROBOTS_PLAN_URI);
+      ctx.tracker.recordDerivation(robotsUrl, ctx.targetUri, robotsActId, SITEMAP_PLAN_URI);
       addObservedLink(ctx, {
         anchor: ctx.targetUri,
         rel: 'robots',
         href: robotsUrl,
         style: 'transport',
         origin: { type: 'transport', sourceUri: robotsUrl },
+        activityId: robotsActId,
       });
       const sitemaps = parseRobotsTxtSitemaps(robotsText, origin);
       for (const s of sitemaps) {
@@ -155,6 +166,7 @@ export async function harvestDomainSitemap(ctx: HarvesterContext): Promise<Extra
           href: s,
           style: 'transport',
           origin: { type: 'transport', sourceUri: robotsUrl },
+          activityId: robotsActId,
         });
       }
     }
@@ -169,11 +181,12 @@ export async function harvestDomainSitemap(ctx: HarvesterContext): Promise<Extra
     sitemapQueue.push({ url: `${origin}/sitemap.xml`, depth: 1 });
   }
 
-  // 2. Traverse Sitemaps (RT-P06 & RT-P07)
+  // 2. Traverse Sitemaps
   const visitedSitemaps = new Set<string>();
-  const sitemapActId = ctx.tracker.startActivity('Harvest Sitemaps & ResourceSync Links (RT-P06)', SITEMAP_PLAN_URI);
+  const sitemapActId = ctx.tracker.startActivity(SITEMAP_PLAN_LABEL, SITEMAP_PLAN_URI, SITEMAP_PLAN_LABEL);
   ctx.tracker.recordUsage(sitemapActId, robotsUrl);
   ctx.tracker.recordInformedBy(sitemapActId, robotsActId);
+  ctx.lastActivityId = sitemapActId;
 
   try {
     while (sitemapQueue.length > 0 && visitedSitemaps.size < 50) {
@@ -182,7 +195,7 @@ export async function harvestDomainSitemap(ctx: HarvesterContext): Promise<Extra
       visitedSitemaps.add(item.url);
 
       try {
-        logger.info({ url: item.url, depth: item.depth, stage: 4 }, 'Stage 4 (RT-P06): Fetching sitemap %s', item.url);
+        logger.info({ url: item.url, depth: item.depth, stage: 4 }, 'Stage 4: Fetching sitemap %s', item.url);
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), ctx.timeout);
         const res = await fetch(item.url, {
@@ -201,11 +214,11 @@ export async function harvestDomainSitemap(ctx: HarvesterContext): Promise<Extra
 
         const parsed = parseSitemapXml(xmlText, item.url, [ctx.targetUri, ctx.conceptualUri]);
 
-        // Expand sub-sitemaps and capture RT-P07 <rs:ln> links on <sitemapindex>
+        // Expand sub-sitemaps and capture <rs:ln> links on <sitemapindex>
         if (parsed.isIndex) {
           for (const entry of parsed.sitemapEntries ?? []) {
-            const catUris = recordSitemapLinks(entry.loc, entry.links, item.url, ctx);
-            for (const c of catUris) discoveredApiCatalogs.add(c);
+            const { apiCatalogUris } = recordSitemapLinks(entry.loc, entry.links, item.url, ctx, sitemapActId);
+            for (const c of apiCatalogUris) discoveredApiCatalogs.add(c);
           }
 
           if (item.depth < 2) {
@@ -218,6 +231,7 @@ export async function harvestDomainSitemap(ctx: HarvesterContext): Promise<Extra
                   href: sub,
                   style: 'transport',
                   origin: { type: 'transport', sourceUri: item.url },
+                  activityId: sitemapActId,
                 });
               }
             }
@@ -233,10 +247,17 @@ export async function harvestDomainSitemap(ctx: HarvesterContext): Promise<Extra
             href: urlEntry.loc,
             style: 'transport',
             origin: { type: 'transport', sourceUri: item.url },
+            activityId: sitemapActId,
           });
 
-          const catUris = recordSitemapLinks(urlEntry.loc, urlEntry.links, item.url, ctx);
-          for (const c of catUris) discoveredApiCatalogs.add(c);
+          const { apiCatalogUris, linkIdsByHref } = recordSitemapLinks(
+            urlEntry.loc,
+            urlEntry.links,
+            item.url,
+            ctx,
+            sitemapActId
+          );
+          for (const c of apiCatalogUris) discoveredApiCatalogs.add(c);
 
           for (const link of urlEntry.links) {
             if (ctx.visitedUrls.has(link.href)) continue;
@@ -261,9 +282,20 @@ export async function harvestDomainSitemap(ctx: HarvesterContext): Promise<Extra
 
                 if (isRDFMime(mime) && body.trim().length > 0) {
                   const outputUri = `${ctx.targetUri}#metadata`;
+                  const triggerLinkId = linkIdsByHref.get(link.href);
 
                   ctx.tracker.recordDerivation(link.href, item.url, sitemapActId, SITEMAP_PLAN_URI);
-                  ctx.tracker.recordOutput(outputUri, body, sitemapActId, SITEMAP_PLAN_URI, link.href);
+                  if (triggerLinkId) {
+                    ctx.tracker.recordDerivation(link.href, triggerLinkId, sitemapActId, SITEMAP_PLAN_URI);
+                  }
+                  ctx.tracker.recordOutput(
+                    outputUri,
+                    body,
+                    sitemapActId,
+                    SITEMAP_PLAN_URI,
+                    link.href,
+                    triggerLinkId ? [triggerLinkId] : []
+                  );
 
                   hits.push({
                     uri: ctx.targetUri,

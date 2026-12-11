@@ -1,311 +1,1752 @@
 @prefix prov: <http://www.w3.org/ns/prov#>.
-@prefix rs: <http://www.openarchives.org/rs/terms/>.
+@prefix rtwl: <https://w3id.org/rt/ns/weblink#>.
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>.
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#>.
 
-<http://localhost:8080/id/dataset/arms-2018> a <https://schema.org/Dataset>, <http://www.w3.org/ns/dcat#Dataset>;
-    <https://schema.org/conformsTo> <http://localhost:8080/id/profile/marine-ecological-baseline-profile>;
-    <http://purl.org/dc/terms/conformsTo> <http://localhost:8080/id/profile/marine-ecological-baseline-profile>;
-    <https://schema.org/name> "ARMS 2018 dataset on long-term monitoring and biodiversity assessment of invasive and indigenous hard-bottom communities";
-    <http://purl.org/dc/terms/title> "ARMS 2018 dataset on long-term monitoring and biodiversity assessment of invasive and indigenous hard-bottom communities";
-    <https://schema.org/description> "Initial raw community monitoring dataset from autonomous reef monitoring structures deployed on artificial hard substrates along the Belgian coastline in 2018.";
-    <http://purl.org/dc/terms/description> "Initial raw community monitoring dataset from autonomous reef monitoring structures deployed on artificial hard substrates along the Belgian coastline in 2018.";
-    <http://purl.org/dc/terms/identifier> "https://doi.org/10.14284/412";
-    <http://purl.org/dc/terms/license> <https://creativecommons.org/licenses/by/4.0/>;
-    <https://schema.org/name> "Raw ARMS 2018 Ecological Baseline";
-    <https://schema.org/creator> <http://localhost:8080/id/person/katrina>, <http://localhost:8080/id/person/marc>;
-    <https://schema.org/publisher> <http://localhost:8080/id/institute/vliz>;
-    prov:wasGeneratedBy <http://localhost:8080/id/project/maregraph>;
-    <http://www.w3.org/2002/07/owl#sameAs> <https://marineinfo.org/id/dataset/6405>;
-    <http://www.w3.org/ns/dcat#distribution> <http://localhost:8080/data/arms-2018-samples.csv>.
-<http://localhost:8080/data/arms-2018-samples.csv> a <http://www.w3.org/ns/dcat#Distribution>;
-    <http://www.w3.org/ns/dcat#accessURL> <http://localhost:8080/data/arms-2018-samples.csv>;
-    <http://www.w3.org/ns/dcat#mediaType> "text/csv";
-    <http://purl.org/dc/terms/format> "CSV";
-    <http://purl.org/dc/terms/title> "Community Ecology Sampling Matrix (CSV)";
-    <http://www.w3.org/ns/dcat#byteSize> 18432;
-    <http://purl.org/dc/terms/description> "Morphological biomass, dry weight, and dominant taxon records per plate layer.";
-    <http://www.w3.org/ns/dcat#accessURL> "http://localhost:8080/data/arms-2018-samples.csv".
-<http://localhost:8080/id/dataset/arms-2018> <https://schema.org/identifier> "https://doi.org/10.14284/412";
-    <https://schema.org/license> "https://creativecommons.org/licenses/by/4.0/".
-<http://localhost:8080/id/profile/marine-ecological-baseline-profile> a <http://www.w3.org/ns/dx/prof/Profile>;
-    <http://www.w3.org/2000/01/rdf-schema#label> "Marine Ecological Baseline Composite Profile";
-    <http://purl.org/dc/terms/title> "Marine Ecological Baseline Composite Profile";
-    <http://purl.org/dc/terms/description> "Composite profile for long-term marine community monitoring datasets (such as ARMS-2018). Composes Schema.org, DCAT-3, and Darwin Core profiles.";
+<http://localhost:8080/id/profile/marine-genomic-dataset-profile> a <http://www.w3.org/ns/dx/prof/Profile>;
+    rdfs:label "Marine Genomic & Metabarcoding Dataset Composite Profile";
+    <http://purl.org/dc/terms/title> "Marine Genomic & Metabarcoding Dataset Composite Profile";
+    <http://purl.org/dc/terms/description> "Composite profile for marine eDNA/metagenomic datasets (such as ARMS-MBON). Composes Schema.org, DCAT-3, RO-Crate 1.1, and Darwin Core Occurrence profiles.";
     <http://purl.org/dc/terms/publisher> "Flanders Marine Institute (VLIZ) Open Science";
     <http://www.w3.org/ns/dx/prof/isProfileOf> <https://www.w3.org/TR/dx-prof/>;
-    <http://purl.org/dc/terms/hasPart> <http://localhost:8080/id/profile/schema-dataset-profile>, <http://localhost:8080/id/profile/dcat3-dataset-profile>, <http://localhost:8080/id/profile/darwin-core-occurrence-profile>.
+    <http://schema.org/hasPart> <http://localhost:8080/id/profile/schema-dataset-profile>, <http://localhost:8080/id/profile/dcat3-dataset-profile>, <http://localhost:8080/id/profile/ro-crate-package-profile>, <http://localhost:8080/id/profile/darwin-core-occurrence-profile>.
 _:n3-0 a <http://www.w3.org/ns/dx/prof/ResourceDescriptor>;
-    <http://www.w3.org/2000/01/rdf-schema#label> "SHACL Validation Shape";
+    rdfs:label "SHACL Validation Shape";
     <http://www.w3.org/ns/dx/prof/hasRole> <http://www.w3.org/ns/dx/prof/role/validation>;
-    <http://www.w3.org/ns/dx/prof/hasArtifact> <http://localhost:8080/id/profile/marine-ecological-baseline-profile.ttl>;
+    <http://www.w3.org/ns/dx/prof/hasArtifact> <http://localhost:8080/id/profile/marine-genomic-dataset-profile.ttl>;
     <http://purl.org/dc/terms/format> "text/turtle".
-<http://localhost:8080/id/profile/marine-ecological-baseline-profile> <http://www.w3.org/ns/dx/prof/hasResource> _:n3-0.
-<https://marineinfo.org/profiles/MarineEcologicalShape> a <http://www.w3.org/ns/shacl#NodeShape>.
+<http://localhost:8080/id/profile/marine-genomic-dataset-profile> <http://www.w3.org/ns/dx/prof/hasResource> _:n3-0.
+<https://marineinfo.org/profiles/MarineGenomicShape> a <http://www.w3.org/ns/shacl#NodeShape>.
 _:n3-1 <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> <https://schema.org/DatasetShape>;
     <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> _:n3-2.
 _:n3-2 <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> <http://www.w3.org/ns/dcat#DatasetShape>;
     <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> _:n3-3.
-_:n3-3 <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> <http://rs.tdwg.org/dwc/terms/OccurrenceShape>;
+_:n3-3 <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> <https://w3id.org/ro/crate/CrateShape>;
+    <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> _:n3-4.
+_:n3-4 <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> <http://rs.tdwg.org/dwc/terms/OccurrenceShape>;
     <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> <http://www.w3.org/1999/02/22-rdf-syntax-ns#nil>.
-<https://marineinfo.org/profiles/MarineEcologicalShape> <http://www.w3.org/ns/shacl#and> _:n3-1.
-<http://localhost:8080/id/dataset/arms-2018> a prov:Entity;
-    <http://www.w3.org/2000/01/rdf-schema#label> "Target Resource".
-<urn:uuid:f4606003-7a8d-459f-a3c5-357c4570c3e8> a prov:SoftwareAgent;
-    <http://www.w3.org/2000/01/rdf-schema#label> "wrx v1.0.0".
-<https://www.rfc-editor.org/rfc/rfc9110#section-12> a prov:Plan;
-    <http://www.w3.org/2000/01/rdf-schema#label> "Direct Content Negotiation Specification".
-<https://www.rfc-editor.org/rfc/rfc8288> a prov:Plan;
-    <http://www.w3.org/2000/01/rdf-schema#label> "HTTP Link Header Inspection Specification".
-<https://www.rfc-editor.org/rfc/rfc9264> a prov:Plan;
-    <http://www.w3.org/2000/01/rdf-schema#label> "RFC 9264 Linkset Resolution Specification".
-<https://www.w3.org/TR/html5/> a prov:Plan;
-    <http://www.w3.org/2000/01/rdf-schema#label> "HTML Signposting & Embedded Discovery Specification".
-<https://www.rfc-editor.org/rfc/rfc9309> a prov:Plan;
-    <http://www.w3.org/2000/01/rdf-schema#label> "Interrogate Host robots.txt Specification".
-<http://www.openarchives.org/rs/1.1/resourcesync> a prov:Plan;
-    <http://www.w3.org/2000/01/rdf-schema#label> "Harvest Sitemaps & ResourceSync Links Specification".
-<urn:uuid:bbd208b3-9094-459e-b3ed-f84df2335900> a prov:Activity;
-    <http://www.w3.org/2000/01/rdf-schema#label> "Direct Content Negotiation";
-    prov:startedAtTime "2026-09-09T12:00:10.250Z"^^<http://www.w3.org/2001/XMLSchema#dateTime>;
-    prov:endedAtTime "2026-09-09T12:00:11.802Z"^^<http://www.w3.org/2001/XMLSchema#dateTime>;
-    prov:wasAssociatedWith <urn:uuid:f4606003-7a8d-459f-a3c5-357c4570c3e8>.
-_:n3-4 a prov:Association;
-    prov:agent <urn:uuid:f4606003-7a8d-459f-a3c5-357c4570c3e8>;
-    prov:hadPlan <https://www.rfc-editor.org/rfc/rfc9110#section-12>.
-<urn:uuid:bbd208b3-9094-459e-b3ed-f84df2335900> prov:qualifiedAssociation _:n3-4;
-    prov:used <http://localhost:8080/id/dataset/arms-2018>.
-<urn:uuid:488ff2cf-e5bc-4b07-8fbe-6c8d7e821d06> a prov:Activity;
-    <http://www.w3.org/2000/01/rdf-schema#label> "HTTP Link Header Inspection";
-    prov:startedAtTime "2026-09-09T12:00:11.802Z"^^<http://www.w3.org/2001/XMLSchema#dateTime>;
-    prov:endedAtTime "2026-09-09T12:00:11.816Z"^^<http://www.w3.org/2001/XMLSchema#dateTime>;
-    prov:wasAssociatedWith <urn:uuid:f4606003-7a8d-459f-a3c5-357c4570c3e8>.
-_:n3-5 a prov:Association;
-    prov:agent <urn:uuid:f4606003-7a8d-459f-a3c5-357c4570c3e8>;
-    prov:hadPlan <https://www.rfc-editor.org/rfc/rfc8288>.
-<urn:uuid:488ff2cf-e5bc-4b07-8fbe-6c8d7e821d06> prov:qualifiedAssociation _:n3-5;
-    prov:used <http://localhost:8080/id/dataset/arms-2018>.
-<urn:uuid:d5a36e5f-4d59-4a81-b26a-9f803c7283b9> a prov:Activity;
-    <http://www.w3.org/2000/01/rdf-schema#label> "RFC 9264 Linkset Resolution";
-    prov:startedAtTime "2026-09-09T12:00:11.803Z"^^<http://www.w3.org/2001/XMLSchema#dateTime>;
-    prov:endedAtTime "2026-09-09T12:00:11.810Z"^^<http://www.w3.org/2001/XMLSchema#dateTime>;
-    prov:wasAssociatedWith <urn:uuid:f4606003-7a8d-459f-a3c5-357c4570c3e8>.
-_:n3-6 a prov:Association;
-    prov:agent <urn:uuid:f4606003-7a8d-459f-a3c5-357c4570c3e8>;
-    prov:hadPlan <https://www.rfc-editor.org/rfc/rfc9264>.
-<urn:uuid:d5a36e5f-4d59-4a81-b26a-9f803c7283b9> prov:qualifiedAssociation _:n3-6;
-    prov:used <http://localhost:8080/id/dataset/arms-2018.linkset.json>;
-    prov:wasInformedBy <urn:uuid:488ff2cf-e5bc-4b07-8fbe-6c8d7e821d06>.
-<urn:uuid:02e3c7bd-aae6-4d09-a63d-062972e38f12> a prov:Activity;
-    <http://www.w3.org/2000/01/rdf-schema#label> "RFC 9264 Linkset Resolution";
-    prov:startedAtTime "2026-09-09T12:00:11.810Z"^^<http://www.w3.org/2001/XMLSchema#dateTime>;
-    prov:endedAtTime "2026-09-09T12:00:11.816Z"^^<http://www.w3.org/2001/XMLSchema#dateTime>;
-    prov:wasAssociatedWith <urn:uuid:f4606003-7a8d-459f-a3c5-357c4570c3e8>.
-_:n3-7 a prov:Association;
-    prov:agent <urn:uuid:f4606003-7a8d-459f-a3c5-357c4570c3e8>;
-    prov:hadPlan <https://www.rfc-editor.org/rfc/rfc9264>.
-<urn:uuid:02e3c7bd-aae6-4d09-a63d-062972e38f12> prov:qualifiedAssociation _:n3-7;
-    prov:used <http://localhost:8080/id/dataset/arms-2018>;
-    prov:wasInformedBy <urn:uuid:488ff2cf-e5bc-4b07-8fbe-6c8d7e821d06>.
-<urn:uuid:4d32f49f-cd43-4de9-9605-847fc0d29835> a prov:Activity;
-    <http://www.w3.org/2000/01/rdf-schema#label> "HTML Signposting & Embedded Discovery";
-    prov:startedAtTime "2026-09-09T12:00:11.820Z"^^<http://www.w3.org/2001/XMLSchema#dateTime>;
-    prov:endedAtTime "2026-09-09T12:00:11.823Z"^^<http://www.w3.org/2001/XMLSchema#dateTime>;
-    prov:wasAssociatedWith <urn:uuid:f4606003-7a8d-459f-a3c5-357c4570c3e8>.
-_:n3-8 a prov:Association;
-    prov:agent <urn:uuid:f4606003-7a8d-459f-a3c5-357c4570c3e8>;
-    prov:hadPlan <https://www.w3.org/TR/html5/>.
-<urn:uuid:4d32f49f-cd43-4de9-9605-847fc0d29835> prov:qualifiedAssociation _:n3-8;
-    prov:used <http://localhost:8080/id/dataset/arms-2018>.
-<urn:uuid:08aed841-db63-4586-ad16-3ee5ffb34e89> a prov:Activity;
-    <http://www.w3.org/2000/01/rdf-schema#label> "Interrogate Host robots.txt";
-    prov:startedAtTime "2026-09-09T12:00:11.824Z"^^<http://www.w3.org/2001/XMLSchema#dateTime>;
-    prov:endedAtTime "2026-09-09T12:00:11.825Z"^^<http://www.w3.org/2001/XMLSchema#dateTime>;
-    prov:wasAssociatedWith <urn:uuid:f4606003-7a8d-459f-a3c5-357c4570c3e8>.
-_:n3-9 a prov:Association;
-    prov:agent <urn:uuid:f4606003-7a8d-459f-a3c5-357c4570c3e8>;
-    prov:hadPlan <https://www.rfc-editor.org/rfc/rfc9309>.
-<urn:uuid:08aed841-db63-4586-ad16-3ee5ffb34e89> prov:qualifiedAssociation _:n3-9;
-    prov:used <http://localhost:8080/id/dataset/arms-2018>.
-<urn:uuid:c6b503b2-696f-4a6a-a148-0ecfa23839f2> a prov:Activity;
-    <http://www.w3.org/2000/01/rdf-schema#label> "Harvest Sitemaps & ResourceSync Links";
-    prov:startedAtTime "2026-09-09T12:00:11.825Z"^^<http://www.w3.org/2001/XMLSchema#dateTime>;
-    prov:endedAtTime "2026-09-09T12:00:11.835Z"^^<http://www.w3.org/2001/XMLSchema#dateTime>;
-    prov:wasAssociatedWith <urn:uuid:f4606003-7a8d-459f-a3c5-357c4570c3e8>.
-_:n3-10 a prov:Association;
-    prov:agent <urn:uuid:f4606003-7a8d-459f-a3c5-357c4570c3e8>;
-    prov:hadPlan <http://www.openarchives.org/rs/1.1/resourcesync>.
-<urn:uuid:c6b503b2-696f-4a6a-a148-0ecfa23839f2> prov:qualifiedAssociation _:n3-10;
-    prov:used <http://localhost:8080/robots.txt>;
-    prov:wasInformedBy <urn:uuid:08aed841-db63-4586-ad16-3ee5ffb34e89>.
-<http://localhost:8080/id/dataset/arms-2018#metadata-text/turtle> a prov:Entity;
-    <http://www.w3.org/2000/01/rdf-schema#label> "Extracted RDF Metadata";
-    prov:generatedAtTime "2026-09-09T12:00:11.762Z"^^<http://www.w3.org/2001/XMLSchema#dateTime>;
-    prov:wasGeneratedBy <urn:uuid:bbd208b3-9094-459e-b3ed-f84df2335900>;
-    prov:value "@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>.\n@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>.\n@prefix schema: <https://schema.org/>.\n@prefix foaf: <http://xmlns.com/foaf/0.1/>.\n@prefix skos: <http://www.w3.org/2004/02/skos/core#>.\n@prefix owl: <http://www.w3.org/2002/07/owl#>.\n@prefix prov: <http://www.w3.org/ns/prov#>.\n@prefix dcat: <http://www.w3.org/ns/dcat#>.\n@prefix dcterms: <http://purl.org/dc/terms/>.\n@prefix xsd: <http://www.w3.org/2001/XMLSchema#>.\n\n<http://localhost:8080/id/dataset/arms-2018> a schema:Dataset, dcat:Dataset;\n    schema:conformsTo <http://localhost:8080/id/profile/marine-ecological-baseline-profile>;\n    dcterms:conformsTo <http://localhost:8080/id/profile/marine-ecological-baseline-profile>;\n    schema:name \"ARMS 2018 dataset on long-term monitoring and biodiversity assessment of invasive and indigenous hard-bottom communities\";\n    dcterms:title \"ARMS 2018 dataset on long-term monitoring and biodiversity assessment of invasive and indigenous hard-bottom communities\";\n    schema:description \"Initial raw community monitoring dataset from autonomous reef monitoring structures deployed on artificial hard substrates along the Belgian coastline in 2018.\";\n    dcterms:description \"Initial raw community monitoring dataset from autonomous reef monitoring structures deployed on artificial hard substrates along the Belgian coastline in 2018.\";\n    dcterms:identifier \"https://doi.org/10.14284/412\";\n    dcterms:license <https://creativecommons.org/licenses/by/4.0/>;\n    schema:name \"Raw ARMS 2018 Ecological Baseline\";\n    schema:creator <http://localhost:8080/id/person/katrina>, <http://localhost:8080/id/person/marc>;\n    schema:publisher <http://localhost:8080/id/institute/vliz>;\n    prov:wasGeneratedBy <http://localhost:8080/id/project/maregraph>;\n    owl:sameAs <https://marineinfo.org/id/dataset/6405>;\n    dcat:distribution <http://localhost:8080/data/arms-2018-samples.csv>.\n<http://localhost:8080/data/arms-2018-samples.csv> a dcat:Distribution;\n    dcat:accessURL <http://localhost:8080/data/arms-2018-samples.csv>;\n    dcat:mediaType \"text/csv\";\n    dcterms:format \"CSV\";\n    dcterms:title \"Community Ecology Sampling Matrix (CSV)\";\n    dcat:byteSize 18432.\n";
-    prov:wasDerivedFrom <http://localhost:8080/id/dataset/arms-2018>.
-_:n3-11 a prov:Derivation;
-    prov:entity <http://localhost:8080/id/dataset/arms-2018>;
-    prov:hadActivity <urn:uuid:bbd208b3-9094-459e-b3ed-f84df2335900>;
-    prov:hadPlan <https://www.rfc-editor.org/rfc/rfc9110#section-12>.
-<http://localhost:8080/id/dataset/arms-2018#metadata-text/turtle> prov:qualifiedDerivation _:n3-11.
-<http://localhost:8080/id/dataset/arms-2018#metadata-application/ld+json> a prov:Entity;
-    <http://www.w3.org/2000/01/rdf-schema#label> "Extracted RDF Metadata";
-    prov:generatedAtTime "2026-09-09T12:00:11.774Z"^^<http://www.w3.org/2001/XMLSchema#dateTime>;
-    prov:wasGeneratedBy <urn:uuid:bbd208b3-9094-459e-b3ed-f84df2335900>;
-    prov:value "{\n  \"@context\": {\n    \"rdfs\": \"http://www.w3.org/2000/01/rdf-schema#\",\n    \"schema\": \"https://schema.org/\",\n    \"foaf\": \"http://xmlns.com/foaf/0.1/\",\n    \"skos\": \"http://www.w3.org/2004/02/skos/core#\",\n    \"owl\": \"http://www.w3.org/2002/07/owl#\",\n    \"prov\": \"http://www.w3.org/ns/prov#\",\n    \"dcat\": \"http://www.w3.org/ns/dcat#\",\n    \"dcterms\": \"http://purl.org/dc/terms/\",\n    \"xsd\": \"http://www.w3.org/2001/XMLSchema#\"\n  },\n  \"@id\": \"http://localhost:8080/id/dataset/arms-2018\",\n  \"@type\": \"schema:Dataset\",\n  \"schema:name\": \"Raw ARMS 2018 Ecological Baseline\",\n  \"schema:description\": \"Initial raw community monitoring dataset from autonomous reef monitoring structures deployed on artificial hard substrates along the Belgian coastline in 2018.\",\n  \"schema:identifier\": \"https://doi.org/10.14284/412\",\n  \"schema:license\": \"https://creativecommons.org/licenses/by/4.0/\",\n  \"schema:conformsTo\": {\n    \"@id\": \"http://localhost:8080/id/profile/marine-ecological-baseline-profile\"\n  },\n  \"dcterms:conformsTo\": {\n    \"@id\": \"http://localhost:8080/id/profile/marine-ecological-baseline-profile\"\n  },\n  \"schema:creator\": [\n    {\n      \"@id\": \"http://localhost:8080/id/person/katrina\"\n    },\n    {\n      \"@id\": \"http://localhost:8080/id/person/marc\"\n    }\n  ],\n  \"schema:publisher\": {\n    \"@id\": \"http://localhost:8080/id/institute/vliz\"\n  },\n  \"prov:wasGeneratedBy\": {\n    \"@id\": \"http://localhost:8080/id/project/maregraph\"\n  },\n  \"owl:sameAs\": {\n    \"@id\": \"https://marineinfo.org/id/dataset/6405\"\n  },\n  \"dcat:distribution\": [\n    {\n      \"@type\": \"dcat:Distribution\",\n      \"@id\": \"http://localhost:8080/data/arms-2018-samples.csv\",\n      \"dcat:accessURL\": \"http://localhost:8080/data/arms-2018-samples.csv\",\n      \"dcat:mediaType\": \"text/csv\",\n      \"dcterms:format\": \"CSV\",\n      \"dcterms:title\": \"Community Ecology Sampling Matrix (CSV)\",\n      \"dcterms:description\": \"Morphological biomass, dry weight, and dominant taxon records per plate layer.\",\n      \"dcat:byteSize\": 18432\n    }\n  ]\n}";
-    prov:wasDerivedFrom <http://localhost:8080/id/dataset/arms-2018>.
-_:n3-12 a prov:Derivation;
-    prov:entity <http://localhost:8080/id/dataset/arms-2018>;
-    prov:hadActivity <urn:uuid:bbd208b3-9094-459e-b3ed-f84df2335900>;
-    prov:hadPlan <https://www.rfc-editor.org/rfc/rfc9110#section-12>.
-<http://localhost:8080/id/dataset/arms-2018#metadata-application/ld+json> prov:qualifiedDerivation _:n3-12.
-<http://localhost:8080/id/dataset/arms-2018#metadata-application/rdf+xml> a prov:Entity;
-    <http://www.w3.org/2000/01/rdf-schema#label> "Extracted RDF Metadata";
-    prov:generatedAtTime "2026-09-09T12:00:11.782Z"^^<http://www.w3.org/2001/XMLSchema#dateTime>;
-    prov:wasGeneratedBy <urn:uuid:bbd208b3-9094-459e-b3ed-f84df2335900>;
-    prov:value "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\"\n         xmlns:rdfs=\"http://www.w3.org/2000/01/rdf-schema#\"\n         xmlns:schema=\"https://schema.org/\"\n         xmlns:foaf=\"http://xmlns.com/foaf/0.1/\"\n         xmlns:skos=\"http://www.w3.org/2004/02/skos/core#\"\n         xmlns:owl=\"http://www.w3.org/2002/07/owl#\"\n         xmlns:prov=\"http://www.w3.org/ns/prov#\"\n         xmlns:dcat=\"http://www.w3.org/ns/dcat#\"\n         xmlns:dcterms=\"http://purl.org/dc/terms/\">\n  <rdf:Description rdf:about=\"http://localhost:8080/id/dataset/arms-2018\">\n    <rdf:type rdf:resource=\"https://schema.org/Dataset\"/>\n    <rdf:type rdf:resource=\"http://www.w3.org/ns/dcat#Dataset\"/>\n    <schema:name>ARMS 2018 dataset on long-term monitoring and biodiversity assessment of invasive and indigenous hard-bottom communities</schema:name>\n    <dcterms:title>ARMS 2018 dataset on long-term monitoring and biodiversity assessment of invasive and indigenous hard-bottom communities</dcterms:title>\n    <schema:description>Initial raw community monitoring dataset from autonomous reef monitoring structures deployed on artificial hard substrates along the Belgian coastline in 2018.</schema:description>\n    <dcterms:description>Initial raw community monitoring dataset from autonomous reef monitoring structures deployed on artificial hard substrates along the Belgian coastline in 2018.</dcterms:description>\n    <schema:conformsTo rdf:resource=\"http://localhost:8080/id/profile/marine-ecological-baseline-profile\"/>\n    <dcterms:conformsTo rdf:resource=\"http://localhost:8080/id/profile/marine-ecological-baseline-profile\"/>\n    <schema:name>Raw ARMS 2018 Ecological Baseline</schema:name>\n    <schema:creator rdf:resource=\"http://localhost:8080/id/person/katrina\"/>\n    <schema:creator rdf:resource=\"http://localhost:8080/id/person/marc\"/>\n    <schema:publisher rdf:resource=\"http://localhost:8080/id/institute/vliz\"/>\n    <prov:wasGeneratedBy rdf:resource=\"http://localhost:8080/id/project/maregraph\"/>\n    <owl:sameAs rdf:resource=\"https://marineinfo.org/id/dataset/6405\"/>\n    <dcat:distribution>\n      <dcat:Distribution rdf:about=\"http://localhost:8080/data/arms-2018-samples.csv\">\n        <dcat:accessURL rdf:resource=\"http://localhost:8080/data/arms-2018-samples.csv\"/>\n        <dcat:mediaType>text/csv</dcat:mediaType>\n        <dcterms:format>CSV</dcterms:format>\n        <dcterms:title>Community Ecology Sampling Matrix (CSV)</dcterms:title>\n      </dcat:Distribution>\n    </dcat:distribution>\n  </rdf:Description>\n</rdf:RDF>\n";
-    prov:wasDerivedFrom <http://localhost:8080/id/dataset/arms-2018>.
-_:n3-13 a prov:Derivation;
-    prov:entity <http://localhost:8080/id/dataset/arms-2018>;
-    prov:hadActivity <urn:uuid:bbd208b3-9094-459e-b3ed-f84df2335900>;
-    prov:hadPlan <https://www.rfc-editor.org/rfc/rfc9110#section-12>.
-<http://localhost:8080/id/dataset/arms-2018#metadata-application/rdf+xml> prov:qualifiedDerivation _:n3-13.
-<http://localhost:8080/id/dataset/arms-2018.linkset.json> a prov:Entity;
-    prov:wasDerivedFrom <http://localhost:8080/id/dataset/arms-2018>.
-_:n3-14 a prov:Derivation;
-    prov:entity <http://localhost:8080/id/dataset/arms-2018>;
-    prov:hadActivity <urn:uuid:d5a36e5f-4d59-4a81-b26a-9f803c7283b9>;
-    prov:hadPlan <https://www.rfc-editor.org/rfc/rfc9264>.
-<http://localhost:8080/id/dataset/arms-2018.linkset.json> prov:qualifiedDerivation _:n3-14.
-<http://localhost:8080/id/dataset/arms-2018.ttl> a prov:Entity;
-    prov:wasDerivedFrom <http://localhost:8080/id/dataset/arms-2018.linkset.json>.
-_:n3-15 a prov:Derivation;
-    prov:entity <http://localhost:8080/id/dataset/arms-2018.linkset.json>;
-    prov:hadActivity <urn:uuid:d5a36e5f-4d59-4a81-b26a-9f803c7283b9>;
-    prov:hadPlan <https://www.rfc-editor.org/rfc/rfc9264>.
-<http://localhost:8080/id/dataset/arms-2018.ttl> prov:qualifiedDerivation _:n3-15;
-    prov:wasDerivedFrom <http://localhost:8080/id/dataset/arms-2018>.
-_:n3-16 a prov:Derivation;
-    prov:entity <http://localhost:8080/id/dataset/arms-2018>;
-    prov:hadActivity <urn:uuid:4d32f49f-cd43-4de9-9605-847fc0d29835>;
-    prov:hadPlan <https://www.w3.org/TR/html5/>.
-<http://localhost:8080/id/dataset/arms-2018.ttl> prov:qualifiedDerivation _:n3-16.
-<http://localhost:8080/id/dataset/arms-2018#metadata> a prov:Entity;
-    <http://www.w3.org/2000/01/rdf-schema#label> "Extracted RDF Metadata";
-    prov:generatedAtTime "2026-09-09T12:00:11.832Z"^^<http://www.w3.org/2001/XMLSchema#dateTime>;
-    prov:wasGeneratedBy <urn:uuid:c6b503b2-696f-4a6a-a148-0ecfa23839f2>;
-    prov:value "@prefix prof: <http://www.w3.org/ns/dx/prof/> .\n@prefix dcterms: <http://purl.org/dc/terms/> .\n@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .\n@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .\n\n<http://localhost:8080/id/profile/marine-ecological-baseline-profile> a prof:Profile ;\n    rdfs:label \"Marine Ecological Baseline Composite Profile\" ;\n    dcterms:title \"Marine Ecological Baseline Composite Profile\" ;\n    dcterms:description \"Composite profile for long-term marine community monitoring datasets (such as ARMS-2018). Composes Schema.org, DCAT-3, and Darwin Core profiles.\" ;\n    dcterms:publisher \"Flanders Marine Institute (VLIZ) Open Science\" ;\n    prof:isProfileOf <https://www.w3.org/TR/dx-prof/> ;\n    dcterms:hasPart <http://localhost:8080/id/profile/schema-dataset-profile>,\n        <http://localhost:8080/id/profile/dcat3-dataset-profile>,\n        <http://localhost:8080/id/profile/darwin-core-occurrence-profile> ;\n    prof:hasResource [\n        a prof:ResourceDescriptor ;\n        rdfs:label \"SHACL Validation Shape\" ;\n        prof:hasRole <http://www.w3.org/ns/dx/prof/role/validation> ;\n        prof:hasArtifact <http://localhost:8080/id/profile/marine-ecological-baseline-profile.ttl> ;\n        dcterms:format \"text/turtle\"\n    ] .\n\n# --- SHACL Validation Shape ---\n@prefix sh: <http://www.w3.org/ns/shacl#> .\n@prefix vliz: <https://marineinfo.org/profiles/> .\n\nvliz:MarineEcologicalShape\n    a sh:NodeShape ;\n    sh:and (\n        <https://schema.org/DatasetShape>\n        <http://www.w3.org/ns/dcat#DatasetShape>\n        <http://rs.tdwg.org/dwc/terms/OccurrenceShape>\n    ) .";
-    prov:wasDerivedFrom <http://localhost:8080/id/profile/marine-ecological-baseline-profile>.
-_:n3-17 a prov:Derivation;
-    prov:entity <http://localhost:8080/id/profile/marine-ecological-baseline-profile>;
-    prov:hadActivity <urn:uuid:c6b503b2-696f-4a6a-a148-0ecfa23839f2>;
-    prov:hadPlan <http://www.openarchives.org/rs/1.1/resourcesync>.
-<http://localhost:8080/id/dataset/arms-2018#metadata> prov:qualifiedDerivation _:n3-17.
-<http://localhost:8080/id/dataset/arms-2018.jsonld> a prov:Entity;
-    prov:wasDerivedFrom <http://localhost:8080/id/dataset/arms-2018.linkset.json>.
-_:n3-18 a prov:Derivation;
-    prov:entity <http://localhost:8080/id/dataset/arms-2018.linkset.json>;
-    prov:hadActivity <urn:uuid:d5a36e5f-4d59-4a81-b26a-9f803c7283b9>;
-    prov:hadPlan <https://www.rfc-editor.org/rfc/rfc9264>.
-<http://localhost:8080/id/dataset/arms-2018.jsonld> prov:qualifiedDerivation _:n3-18;
-    prov:wasDerivedFrom <http://localhost:8080/id/dataset/arms-2018>.
-_:n3-19 a prov:Derivation;
-    prov:entity <http://localhost:8080/id/dataset/arms-2018>;
-    prov:hadActivity <urn:uuid:4d32f49f-cd43-4de9-9605-847fc0d29835>;
-    prov:hadPlan <https://www.w3.org/TR/html5/>.
-<http://localhost:8080/id/dataset/arms-2018.jsonld> prov:qualifiedDerivation _:n3-19.
-<http://localhost:8080/id/dataset/arms-2018.rdf> a prov:Entity;
-    prov:wasDerivedFrom <http://localhost:8080/id/dataset/arms-2018.linkset.json>.
-_:n3-20 a prov:Derivation;
-    prov:entity <http://localhost:8080/id/dataset/arms-2018.linkset.json>;
-    prov:hadActivity <urn:uuid:d5a36e5f-4d59-4a81-b26a-9f803c7283b9>;
-    prov:hadPlan <https://www.rfc-editor.org/rfc/rfc9264>.
-<http://localhost:8080/id/dataset/arms-2018.rdf> prov:qualifiedDerivation _:n3-20;
-    prov:wasDerivedFrom <http://localhost:8080/id/dataset/arms-2018>.
-_:n3-21 a prov:Derivation;
-    prov:entity <http://localhost:8080/id/dataset/arms-2018>;
-    prov:hadActivity <urn:uuid:4d32f49f-cd43-4de9-9605-847fc0d29835>;
-    prov:hadPlan <https://www.w3.org/TR/html5/>.
-<http://localhost:8080/id/dataset/arms-2018.rdf> prov:qualifiedDerivation _:n3-21.
-<http://localhost:8080/id/dataset/arms-2018> prov:wasDerivedFrom <http://localhost:8080/id/dataset/arms-2018>.
-_:n3-22 a prov:Derivation;
-    prov:entity <http://localhost:8080/id/dataset/arms-2018>;
-    prov:hadActivity <urn:uuid:02e3c7bd-aae6-4d09-a63d-062972e38f12>;
-    prov:hadPlan <https://www.rfc-editor.org/rfc/rfc9264>.
-<http://localhost:8080/id/dataset/arms-2018> prov:qualifiedDerivation _:n3-22.
-<http://localhost:8080/robots.txt> a prov:Entity;
-    prov:wasDerivedFrom <http://localhost:8080/id/dataset/arms-2018>.
-_:n3-23 a prov:Derivation;
-    prov:entity <http://localhost:8080/id/dataset/arms-2018>;
-    prov:hadActivity <urn:uuid:08aed841-db63-4586-ad16-3ee5ffb34e89>;
-    prov:hadPlan <https://www.rfc-editor.org/rfc/rfc9309>.
-<http://localhost:8080/robots.txt> prov:qualifiedDerivation _:n3-23.
-<http://localhost:8080/sitemap-index.xml> a prov:Entity;
-    prov:wasDerivedFrom <http://localhost:8080/robots.txt>.
-_:n3-24 a prov:Derivation;
-    prov:entity <http://localhost:8080/robots.txt>;
-    prov:hadActivity <urn:uuid:c6b503b2-696f-4a6a-a148-0ecfa23839f2>;
-    prov:hadPlan <http://www.openarchives.org/rs/1.1/resourcesync>.
-<http://localhost:8080/sitemap-index.xml> prov:qualifiedDerivation _:n3-24.
-<http://localhost:8080/sitemap.xml> a prov:Entity;
-    prov:wasDerivedFrom <http://localhost:8080/robots.txt>.
-_:n3-25 a prov:Derivation;
-    prov:entity <http://localhost:8080/robots.txt>;
-    prov:hadActivity <urn:uuid:c6b503b2-696f-4a6a-a148-0ecfa23839f2>;
-    prov:hadPlan <http://www.openarchives.org/rs/1.1/resourcesync>.
-<http://localhost:8080/sitemap.xml> prov:qualifiedDerivation _:n3-25.
-<http://localhost:8080/id/profile/marine-ecological-baseline-profile> a prov:Entity;
-    prov:wasDerivedFrom <http://localhost:8080/sitemap.xml>.
-_:n3-26 a prov:Derivation;
-    prov:entity <http://localhost:8080/sitemap.xml>;
-    prov:hadActivity <urn:uuid:c6b503b2-696f-4a6a-a148-0ecfa23839f2>;
-    prov:hadPlan <http://www.openarchives.org/rs/1.1/resourcesync>.
-<http://localhost:8080/id/profile/marine-ecological-baseline-profile> prov:qualifiedDerivation _:n3-26.
-<http://localhost:8080/sitemap-datasets.xml> a prov:Entity;
-    prov:wasDerivedFrom <http://localhost:8080/robots.txt>.
-_:n3-27 a prov:Derivation;
-    prov:entity <http://localhost:8080/robots.txt>;
-    prov:hadActivity <urn:uuid:c6b503b2-696f-4a6a-a148-0ecfa23839f2>;
-    prov:hadPlan <http://www.openarchives.org/rs/1.1/resourcesync>.
-<http://localhost:8080/sitemap-datasets.xml> prov:qualifiedDerivation _:n3-27.
-<http://localhost:8080/sitemap-profiles.xml> a prov:Entity;
-    prov:wasDerivedFrom <http://localhost:8080/robots.txt>.
-_:n3-28 a prov:Derivation;
-    prov:entity <http://localhost:8080/robots.txt>;
-    prov:hadActivity <urn:uuid:c6b503b2-696f-4a6a-a148-0ecfa23839f2>;
-    prov:hadPlan <http://www.openarchives.org/rs/1.1/resourcesync>.
-<http://localhost:8080/sitemap-profiles.xml> prov:qualifiedDerivation _:n3-28.
-<http://localhost:8080/sitemap-catalog.xml> a prov:Entity;
-    prov:wasDerivedFrom <http://localhost:8080/robots.txt>.
-_:n3-29 a prov:Derivation;
-    prov:entity <http://localhost:8080/robots.txt>;
-    prov:hadActivity <urn:uuid:c6b503b2-696f-4a6a-a148-0ecfa23839f2>;
-    prov:hadPlan <http://www.openarchives.org/rs/1.1/resourcesync>.
-<http://localhost:8080/sitemap-catalog.xml> prov:qualifiedDerivation _:n3-29.
-<http://localhost:8080/api/observations/v1/sitemap.xml> a prov:Entity;
-    prov:wasDerivedFrom <http://localhost:8080/robots.txt>.
-_:n3-30 a prov:Derivation;
-    prov:entity <http://localhost:8080/robots.txt>;
-    prov:hadActivity <urn:uuid:c6b503b2-696f-4a6a-a148-0ecfa23839f2>;
-    prov:hadPlan <http://www.openarchives.org/rs/1.1/resourcesync>.
-<http://localhost:8080/api/observations/v1/sitemap.xml> prov:qualifiedDerivation _:n3-30.
-<http://localhost:8080/id/dataset/arms-2018> rs:ln _:n3-31.
-_:n3-31 a rs:ln;
-    rs:rel "describes";
-    rs:href <http://localhost:8080/id/dataset/arms-2018>.
-<http://localhost:8080/id/dataset/arms-2018> rs:ln _:n3-32.
-_:n3-32 a rs:ln;
-    rs:rel "cite-as";
-    rs:href <http://localhost:8080/doi/10.14284/412>.
-<http://localhost:8080/id/dataset/arms-2018> rs:ln _:n3-33.
-_:n3-33 a rs:ln;
-    rs:rel "profile";
-    rs:href <http://localhost:8080/id/profile/marine-ecological-baseline-profile>.
-<http://localhost:8080/id/dataset/arms-2018> rs:ln _:n3-34.
-_:n3-34 a rs:ln;
-    rs:rel "type";
-    rs:href <https://schema.org/Dataset>.
-<http://localhost:8080/id/dataset/arms-2018> rs:ln _:n3-35.
-_:n3-35 a rs:ln;
-    rs:rel "linkset";
-    rs:href <http://localhost:8080/id/dataset/arms-2018.linkset.json>;
-    rs:type "application/linkset+json".
+<https://marineinfo.org/profiles/MarineGenomicShape> <http://www.w3.org/ns/shacl#and> _:n3-1.
+<http://localhost:8080/id/profile/schema-dataset-profile> a <http://www.w3.org/ns/dx/prof/Profile>;
+    rdfs:label "Schema.org Dataset Profile";
+    <http://purl.org/dc/terms/title> "Schema.org Dataset Profile";
+    <http://purl.org/dc/terms/description> "Baseline schema.org structured data constraints for dataset discovery by global search engine crawlers.";
+    <http://purl.org/dc/terms/publisher> "Schema.org Community Group";
+    <http://www.w3.org/ns/dx/prof/isProfileOf> <https://schema.org/Dataset>.
+_:n3-5 a <http://www.w3.org/ns/dx/prof/ResourceDescriptor>;
+    rdfs:label "SHACL Validation Shape";
+    <http://www.w3.org/ns/dx/prof/hasRole> <http://www.w3.org/ns/dx/prof/role/validation>;
+    <http://www.w3.org/ns/dx/prof/hasArtifact> <http://localhost:8080/id/profile/schema-dataset-profile.ttl>;
+    <http://purl.org/dc/terms/format> "text/turtle".
+<http://localhost:8080/id/profile/schema-dataset-profile> <http://www.w3.org/ns/dx/prof/hasResource> _:n3-5.
+<https://schema.org/DatasetShape> a <http://www.w3.org/ns/shacl#NodeShape>;
+    <http://www.w3.org/ns/shacl#targetClass> <https://schema.org/Dataset>.
+_:n3-6 <http://www.w3.org/ns/shacl#path> <https://schema.org/name>;
+    <http://www.w3.org/ns/shacl#minCount> 1;
+    <http://www.w3.org/ns/shacl#datatype> xsd:string.
+<https://schema.org/DatasetShape> <http://www.w3.org/ns/shacl#property> _:n3-6.
+_:n3-7 <http://www.w3.org/ns/shacl#path> <https://schema.org/description>;
+    <http://www.w3.org/ns/shacl#minCount> 1;
+    <http://www.w3.org/ns/shacl#datatype> xsd:string.
+<https://schema.org/DatasetShape> <http://www.w3.org/ns/shacl#property> _:n3-7.
+<http://localhost:8080/id/profile/dcat3-dataset-profile> a <http://www.w3.org/ns/dx/prof/Profile>;
+    rdfs:label "W3C DCAT-3 AP Dataset Profile";
+    <http://purl.org/dc/terms/title> "W3C DCAT-3 AP Dataset Profile";
+    <http://purl.org/dc/terms/description> "Standard W3C Data Catalog Vocabulary version 3 application profile for open science repositories.";
+    <http://purl.org/dc/terms/publisher> "W3C Dataset Exchange Working Group";
+    <http://www.w3.org/ns/dx/prof/isProfileOf> <https://www.w3.org/TR/vocab-dcat-3/>.
+_:n3-8 a <http://www.w3.org/ns/dx/prof/ResourceDescriptor>;
+    rdfs:label "SHACL Validation Shape";
+    <http://www.w3.org/ns/dx/prof/hasRole> <http://www.w3.org/ns/dx/prof/role/validation>;
+    <http://www.w3.org/ns/dx/prof/hasArtifact> <http://localhost:8080/id/profile/dcat3-dataset-profile.ttl>;
+    <http://purl.org/dc/terms/format> "text/turtle".
+<http://localhost:8080/id/profile/dcat3-dataset-profile> <http://www.w3.org/ns/dx/prof/hasResource> _:n3-8.
+<http://www.w3.org/ns/dcat#DatasetShape> a <http://www.w3.org/ns/shacl#NodeShape>;
+    <http://www.w3.org/ns/shacl#targetClass> <http://www.w3.org/ns/dcat#Dataset>.
+_:n3-9 <http://www.w3.org/ns/shacl#path> <http://purl.org/dc/terms/title>;
+    <http://www.w3.org/ns/shacl#minCount> 1.
+<http://www.w3.org/ns/dcat#DatasetShape> <http://www.w3.org/ns/shacl#property> _:n3-9.
+_:n3-10 <http://www.w3.org/ns/shacl#path> <http://www.w3.org/ns/dcat#distribution>;
+    <http://www.w3.org/ns/shacl#minCount> 1.
+<http://www.w3.org/ns/dcat#DatasetShape> <http://www.w3.org/ns/shacl#property> _:n3-10.
+<http://localhost:8080/id/profile/ro-crate-package-profile> a <http://www.w3.org/ns/dx/prof/Profile>;
+    rdfs:label "RO-Crate Research Object Archival Profile (Abstract)";
+    <http://purl.org/dc/terms/title> "RO-Crate Research Object Archival Profile (Abstract)";
+    <http://purl.org/dc/terms/description> "Abstract FAIR digital object package format combining contextual JSON-LD metadata with zipped data files.";
+    <http://purl.org/dc/terms/publisher> "RO-Crate Community / BioCompute";
+    <http://www.w3.org/ns/dx/prof/isProfileOf> <https://w3id.org/ro/crate>.
+_:n3-11 a <http://www.w3.org/ns/dx/prof/ResourceDescriptor>;
+    rdfs:label "SHACL Validation Shape";
+    <http://www.w3.org/ns/dx/prof/hasRole> <http://www.w3.org/ns/dx/prof/role/validation>;
+    <http://www.w3.org/ns/dx/prof/hasArtifact> <http://localhost:8080/id/profile/ro-crate-package-profile.ttl>;
+    <http://purl.org/dc/terms/format> "text/turtle".
+<http://localhost:8080/id/profile/ro-crate-package-profile> <http://www.w3.org/ns/dx/prof/hasResource> _:n3-11.
+<https://w3id.org/ro/crate/CrateShape> a <http://www.w3.org/ns/shacl#NodeShape>;
+    <http://www.w3.org/ns/shacl#targetClass> <https://w3id.org/ro/crate/RootDataset>.
+_:n3-12 <http://www.w3.org/ns/shacl#path> <https://w3id.org/ro/crate/metadataFile>;
+    <http://www.w3.org/ns/shacl#hasValue> "ro-crate-metadata.json".
+<https://w3id.org/ro/crate/CrateShape> <http://www.w3.org/ns/shacl#property> _:n3-12.
+<http://localhost:8080/id/profile/darwin-core-occurrence-profile> a <http://www.w3.org/ns/dx/prof/Profile>;
+    rdfs:label "Darwin Core Marine Biodiversity Occurrence Profile";
+    <http://purl.org/dc/terms/title> "Darwin Core Marine Biodiversity Occurrence Profile";
+    <http://purl.org/dc/terms/description> "Biodiversity Information Standards (TDWG) schema for taxon occurrences and metabarcoding read matrices.";
+    <http://purl.org/dc/terms/publisher> "Biodiversity Information Standards (TDWG) / OBIS";
+    <http://www.w3.org/ns/dx/prof/isProfileOf> <http://rs.tdwg.org/dwc/terms/>.
+_:n3-13 a <http://www.w3.org/ns/dx/prof/ResourceDescriptor>;
+    rdfs:label "SHACL Validation Shape";
+    <http://www.w3.org/ns/dx/prof/hasRole> <http://www.w3.org/ns/dx/prof/role/validation>;
+    <http://www.w3.org/ns/dx/prof/hasArtifact> <http://localhost:8080/id/profile/darwin-core-occurrence-profile.ttl>;
+    <http://purl.org/dc/terms/format> "text/turtle".
+<http://localhost:8080/id/profile/darwin-core-occurrence-profile> <http://www.w3.org/ns/dx/prof/hasResource> _:n3-13.
+<http://rs.tdwg.org/dwc/terms/OccurrenceShape> a <http://www.w3.org/ns/shacl#NodeShape>;
+    <http://www.w3.org/ns/shacl#targetClass> <http://rs.tdwg.org/dwc/terms/Occurrence>.
+_:n3-14 <http://www.w3.org/ns/shacl#path> <http://rs.tdwg.org/dwc/terms/scientificName>;
+    <http://www.w3.org/ns/shacl#minCount> 1.
+<http://rs.tdwg.org/dwc/terms/OccurrenceShape> <http://www.w3.org/ns/shacl#property> _:n3-14.
+_:n3-15 <http://www.w3.org/ns/shacl#path> <http://rs.tdwg.org/dwc/terms/decimalLatitude>;
+    <http://www.w3.org/ns/shacl#minCount> 1.
+<http://rs.tdwg.org/dwc/terms/OccurrenceShape> <http://www.w3.org/ns/shacl#property> _:n3-15.
+<https://schema.org/CreativeWork> a rdfs:Class;
+    rdfs:comment "The most generic kind of creative work, including books, movies, photographs, software programs, etc.";
+    rdfs:label "CreativeWork";
+    rdfs:subClassOf <https://schema.org/Thing>;
+    <https://schema.org/contributor> <https://schema.org/docs/collab/rNews>.
+<https://schema.org/Dataset> a rdfs:Class;
+    rdfs:comment "A body of structured information describing some topic(s) of interest.";
+    rdfs:label "Dataset";
+    rdfs:subClassOf <https://schema.org/CreativeWork>;
+    <http://www.w3.org/2002/07/owl#equivalentClass> <http://purl.org/dc/dcmitype/Dataset>, <http://rdfs.org/ns/void#Dataset>, <http://www.w3.org/ns/dcat#Dataset>;
+    <https://schema.org/contributor> <https://schema.org/docs/collab/DatasetClass>.
+<https://schema.org/Thing> a rdfs:Class;
+    rdfs:comment "The most generic type of item.";
+    rdfs:label "Thing".
+<https://schema.org/about> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "The subject matter of an object.";
+    rdfs:label "about";
+    <http://www.w3.org/2002/07/owl#equivalentProperty> <http://purl.org/dc/terms/subject>;
+    <https://schema.org/domainIncludes> <https://schema.org/Certification>, <https://schema.org/CommunicateAction>, <https://schema.org/CreativeWork>, <https://schema.org/DefinedTerm>, <https://schema.org/DefinedTermSet>, <https://schema.org/Event>;
+    <https://schema.org/inverseOf> <https://schema.org/subjectOf>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Thing>;
+    <https://schema.org/source> <https://github.com/schemaorg/schemaorg/issues/1670>, <https://github.com/schemaorg/schemaorg/issues/4588>.
+<https://schema.org/abstract> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "An abstract is a short description that summarizes a [[CreativeWork]].";
+    rdfs:label "abstract";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Text>;
+    <https://schema.org/source> <https://github.com/schemaorg/schemaorg/issues/276>.
+<https://schema.org/accessMode> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "The human sensory perceptual system or cognitive faculty through which a person may process or perceive the intellectual content of a resource, not including any adaptations of the content (e.g., text alternatives for images). Values should be drawn from the [approved vocabulary](https://www.w3.org/2021/a11y-discov-vocab/latest/#accessMode-vocabulary).";
+    rdfs:label "accessMode";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Text>;
+    <https://schema.org/source> <https://github.com/schemaorg/schemaorg/issues/1100>.
+<https://schema.org/accessModeSufficient> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "A list of single or combined access modes that are sufficient to understand all the intellectual content of a resource, including any adaptations. Values should be drawn from the [approved vocabulary](https://www.w3.org/2021/a11y-discov-vocab/latest/#accessModeSufficient-vocabulary).";
+    rdfs:label "accessModeSufficient";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>;
+    <https://schema.org/rangeIncludes> <https://schema.org/ItemList>;
+    <https://schema.org/source> <https://github.com/schemaorg/schemaorg/issues/1100>.
+<https://schema.org/accessibilityAPI> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "Indicates that the resource is compatible with the referenced accessibility API. Values should be drawn from the [approved vocabulary](https://www.w3.org/2021/a11y-discov-vocab/latest/#accessibilityAPI-vocabulary).";
+    rdfs:label "accessibilityAPI";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Text>.
+<https://schema.org/accessibilityControl> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "Identifies input methods that are sufficient to fully control the described resource. Values should be drawn from the [approved vocabulary](https://www.w3.org/2021/a11y-discov-vocab/latest/#accessibilityControl-vocabulary).";
+    rdfs:label "accessibilityControl";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Text>.
+<https://schema.org/accessibilityFeature> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "Content features of the resource, such as accessible media, alternatives and supported enhancements for accessibility. Values should be drawn from the [approved vocabulary](https://www.w3.org/2021/a11y-discov-vocab/latest/#accessibilityFeature-vocabulary).";
+    rdfs:label "accessibilityFeature";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Text>.
+<https://schema.org/accessibilityHazard> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "A characteristic of the described resource that is physiologically dangerous to some users. Related to WCAG 2.0 guideline 2.3. Values should be drawn from the [approved vocabulary](https://www.w3.org/2021/a11y-discov-vocab/latest/#accessibilityHazard-vocabulary).";
+    rdfs:label "accessibilityHazard";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Text>.
+<https://schema.org/accessibilitySummary> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "A human-readable summary of specific accessibility features or deficiencies, consistent with the other accessibility metadata but expressing subtleties such as \"short descriptions are present but long descriptions will be needed for non-visual users\" or \"short descriptions are present and no long descriptions are needed\".";
+    rdfs:label "accessibilitySummary";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Text>;
+    <https://schema.org/source> <https://github.com/schemaorg/schemaorg/issues/1100>.
+<https://schema.org/accountablePerson> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "Specifies the Person that is legally accountable for the CreativeWork.";
+    rdfs:label "accountablePerson";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Person>.
+<https://schema.org/acquireLicensePage> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "Indicates a page documenting how licenses can be purchased or otherwise acquired, for the current item.";
+    rdfs:label "acquireLicensePage";
+    rdfs:subPropertyOf <https://schema.org/usageInfo>;
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>;
+    <https://schema.org/rangeIncludes> <https://schema.org/CreativeWork>, <https://schema.org/URL>;
+    <https://schema.org/source> <https://github.com/schemaorg/schemaorg/issues/2454>.
+<https://schema.org/additionalType> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "An additional type for the item, typically used for adding more specific types from external vocabularies in microdata syntax. This is a relationship between something and a class that the thing is in. Typically the value is a URI-identified RDF class, and in this case corresponds to the\n    use of rdf:type in RDF. Text values can be used sparingly, for cases where useful information can be added without their being an appropriate schema to reference. In the case of text values, the class label should follow the schema.org <a href=\"https://schema.org/docs/styleguide.html\">style guide</a>.";
+    rdfs:label "additionalType";
+    rdfs:subPropertyOf <http://www.w3.org/1999/02/22-rdf-syntax-ns#type>;
+    <https://schema.org/domainIncludes> <https://schema.org/Thing>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Text>, <https://schema.org/URL>.
+<https://schema.org/aggregateRating> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "The overall rating, based on a collection of reviews or ratings, of the item.";
+    rdfs:label "aggregateRating";
+    <https://schema.org/domainIncludes> <https://schema.org/Brand>, <https://schema.org/CreativeWork>, <https://schema.org/Event>, <https://schema.org/Offer>, <https://schema.org/Organization>, <https://schema.org/Place>, <https://schema.org/Product>, <https://schema.org/Service>;
+    <https://schema.org/rangeIncludes> <https://schema.org/AggregateRating>.
+<https://schema.org/alternateName> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "An alias for the item.";
+    rdfs:label "alternateName";
+    <https://schema.org/domainIncludes> <https://schema.org/Thing>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Text>.
+<https://schema.org/alternativeHeadline> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "A secondary title of the CreativeWork.";
+    rdfs:label "alternativeHeadline";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Text>.
+<https://schema.org/archivedAt> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "Indicates a page or other link involved in archival of a [[CreativeWork]]. In the case of [[MediaReview]], the items in a [[MediaReviewItem]] may often become inaccessible, but be archived by archival, journalistic, activist, or law enforcement organizations. In such cases, the referenced page may not directly publish the content.";
+    rdfs:label "archivedAt";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>;
+    <https://schema.org/rangeIncludes> <https://schema.org/URL>, <https://schema.org/WebPage>;
+    <https://schema.org/source> <https://github.com/schemaorg/schemaorg/issues/2450>.
+<https://schema.org/assesses> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "The item being described is intended to assess the competency or learning outcome defined by the referenced term.";
+    rdfs:label "assesses";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>, <https://schema.org/EducationEvent>, <https://schema.org/LearningResource>;
+    <https://schema.org/rangeIncludes> <https://schema.org/DefinedTerm>, <https://schema.org/Text>;
+    <https://schema.org/source> <https://github.com/schemaorg/schemaorg/issues/2427>.
+<https://schema.org/associatedMedia> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "A media object that encodes this CreativeWork. This property is a synonym for encoding.";
+    rdfs:label "associatedMedia";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>, <https://schema.org/HyperToc>, <https://schema.org/HyperTocEntry>;
+    <https://schema.org/rangeIncludes> <https://schema.org/MediaObject>.
+<https://schema.org/audience> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "An intended audience, i.e. a group for whom something was created.";
+    rdfs:label "audience";
+    <http://www.w3.org/2002/07/owl#equivalentProperty> <http://purl.org/dc/terms/audience>;
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>, <https://schema.org/Event>, <https://schema.org/LodgingBusiness>, <https://schema.org/PlayAction>, <https://schema.org/Product>, <https://schema.org/Service>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Audience>.
+<https://schema.org/audio> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "An embedded audio object.";
+    rdfs:label "audio";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>;
+    <https://schema.org/rangeIncludes> <https://schema.org/AudioObject>, <https://schema.org/Clip>, <https://schema.org/MusicRecording>;
+    <https://schema.org/source> <https://github.com/schemaorg/schemaorg/issues/2420>.
+<https://schema.org/author> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "The author of this content or rating. Please note that author is special in that HTML 5 provides a special mechanism for indicating authorship via the rel tag. That is equivalent to this and may be used interchangeably.";
+    rdfs:label "author";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>, <https://schema.org/Rating>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Organization>, <https://schema.org/Person>.
+<https://schema.org/award> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "An award won by or for this item.";
+    rdfs:label "award";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>, <https://schema.org/Organization>, <https://schema.org/Person>, <https://schema.org/Product>, <https://schema.org/Service>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Text>.
+<https://schema.org/awards> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "Awards won by or for this item.";
+    rdfs:label "awards";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>, <https://schema.org/Organization>, <https://schema.org/Person>, <https://schema.org/Product>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Text>;
+    <https://schema.org/supersededBy> <https://schema.org/award>.
+<https://schema.org/catalog> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "A data catalog which contains this dataset.";
+    rdfs:label "catalog";
+    <https://schema.org/domainIncludes> <https://schema.org/Dataset>;
+    <https://schema.org/rangeIncludes> <https://schema.org/DataCatalog>;
+    <https://schema.org/supersededBy> <https://schema.org/includedInDataCatalog>.
+<https://schema.org/character> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "Fictional person connected with a creative work.";
+    rdfs:label "character";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Person>.
+<https://schema.org/citation> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "A citation or reference to another creative work, such as another publication, web page, scholarly article, etc.";
+    rdfs:label "citation";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>;
+    <https://schema.org/rangeIncludes> <https://schema.org/CreativeWork>, <https://schema.org/Text>.
+<https://schema.org/comment> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "Comments, typically from users.";
+    rdfs:label "comment";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>, <https://schema.org/RsvpAction>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Comment>.
+<https://schema.org/commentCount> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "The number of comments this CreativeWork (e.g. Article, Question or Answer) has received. This is most applicable to works published in Web sites with commenting system; additional comments may exist elsewhere.";
+    rdfs:label "commentCount";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Integer>.
+<https://schema.org/conditionsOfAccess> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "Conditions that affect the availability of, or method(s) of access to, an item. Typically used for real world items such as an [[ArchiveComponent]] held by an [[ArchiveOrganization]]. This property is not suitable for use as a general Web access control mechanism. It is expressed only in natural language.\\n\\nFor example \"Available by appointment from the Reading Room\" or \"Accessible only from logged-in accounts \". ";
+    rdfs:label "conditionsOfAccess";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Text>;
+    <https://schema.org/source> <https://github.com/schemaorg/schemaorg/issues/2173>.
+<https://schema.org/contentLocation> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "The location depicted or described in the content. For example, the location in a photograph or painting.";
+    rdfs:label "contentLocation";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Place>.
+<https://schema.org/contentRating> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "Official rating of a piece of content&#x2014;for example, 'MPAA PG-13'.";
+    rdfs:label "contentRating";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Rating>, <https://schema.org/Text>.
+<https://schema.org/contentReferenceTime> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "The specific time described by a creative work, for works (e.g. articles, video objects etc.) that emphasise a particular moment within an Event.";
+    rdfs:label "contentReferenceTime";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>;
+    <https://schema.org/rangeIncludes> <https://schema.org/DateTime>;
+    <https://schema.org/source> <https://github.com/schemaorg/schemaorg/issues/1050>.
+<https://schema.org/contributor> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "A secondary contributor to the CreativeWork or Event.";
+    rdfs:label "contributor";
+    <http://www.w3.org/2002/07/owl#equivalentProperty> <http://purl.org/dc/terms/contributor>;
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>, <https://schema.org/Event>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Organization>, <https://schema.org/Person>.
+<https://schema.org/copyrightHolder> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "The party holding the legal copyright to the CreativeWork.";
+    rdfs:label "copyrightHolder";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Organization>, <https://schema.org/Person>.
+<https://schema.org/copyrightNotice> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "Text of a notice appropriate for describing the copyright aspects of this Creative Work, ideally indicating the owner of the copyright for the Work.";
+    rdfs:label "copyrightNotice";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Text>;
+    <https://schema.org/source> <https://github.com/schemaorg/schemaorg/issues/2659>.
+<https://schema.org/copyrightYear> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "The year during which the claimed copyright for the CreativeWork was first asserted.";
+    rdfs:label "copyrightYear";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Number>.
+<https://schema.org/correction> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "Indicates a correction to a [[CreativeWork]], either via a [[CorrectionComment]], textually or in another document.";
+    rdfs:label "correction";
+    <https://schema.org/contributor> <https://schema.org/docs/collab/TP>;
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>;
+    <https://schema.org/rangeIncludes> <https://schema.org/CorrectionComment>, <https://schema.org/Text>, <https://schema.org/URL>;
+    <https://schema.org/source> <https://github.com/schemaorg/schemaorg/issues/1950>.
+<https://schema.org/countryOfOrigin> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "The country of origin of something, including products as well as creative  works such as movie and TV content.\n\nIn the case of TV and movie, this would be the country of the principle offices of the production company or individual responsible for the movie. For other kinds of [[CreativeWork]] it is difficult to provide fully general guidance, and properties such as [[contentLocation]] and [[locationCreated]] may be more applicable.\n\nIn the case of products, the country of origin of the product. The exact interpretation of this may vary by context and product type, and cannot be fully enumerated here.";
+    rdfs:label "countryOfOrigin";
+    <http://www.w3.org/2002/07/owl#equivalentProperty> <http://unece.org/vocab#originCountry>;
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>, <https://schema.org/Movie>, <https://schema.org/Product>, <https://schema.org/TVEpisode>, <https://schema.org/TVSeason>, <https://schema.org/TVSeries>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Country>.
+<https://schema.org/creativeWorkStatus> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "The status of a creative work in terms of its stage in a lifecycle. Example terms include Incomplete, Draft, Published, Obsolete. Some organizations define a set of terms for the stages of their publication lifecycle.";
+    rdfs:label "creativeWorkStatus";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>;
+    <https://schema.org/isPartOf> <https://pending.schema.org>;
+    <https://schema.org/rangeIncludes> <https://schema.org/DefinedTerm>, <https://schema.org/Text>;
+    <https://schema.org/source> <https://github.com/schemaorg/schemaorg/issues/987>.
+<https://schema.org/creator> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "The creator/author of this CreativeWork. This is the same as the Author property for CreativeWork.";
+    rdfs:label "creator";
+    <http://www.w3.org/2002/07/owl#equivalentProperty> <http://purl.org/dc/terms/creator>;
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>, <https://schema.org/UserComments>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Organization>, <https://schema.org/Person>.
+<https://schema.org/creditText> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "Text that can be used to credit person(s) and/or organization(s) associated with a published Creative Work.";
+    rdfs:label "creditText";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Text>;
+    <https://schema.org/source> <https://github.com/schemaorg/schemaorg/issues/2659>.
+<https://schema.org/datasetTimeInterval> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "The range of temporal applicability of a dataset, e.g. for a 2011 census dataset, the year 2011 (in ISO 8601 time interval format).";
+    rdfs:label "datasetTimeInterval";
+    <https://schema.org/domainIncludes> <https://schema.org/Dataset>;
+    <https://schema.org/rangeIncludes> <https://schema.org/DateTime>;
+    <https://schema.org/supersededBy> <https://schema.org/temporalCoverage>.
+<https://schema.org/dateCreated> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "The date on which the CreativeWork was created or the item was added to a DataFeed.";
+    rdfs:label "dateCreated";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>, <https://schema.org/DataFeedItem>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Date>, <https://schema.org/DateTime>.
+<https://schema.org/dateModified> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "The date on which the CreativeWork was most recently modified or when the item's entry was modified within a DataFeed.";
+    rdfs:label "dateModified";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>, <https://schema.org/DataFeedItem>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Date>, <https://schema.org/DateTime>.
+<https://schema.org/datePublished> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "Date of first publication or broadcast. For example the date a [[CreativeWork]] was broadcast or a [[Certification]] was issued.";
+    rdfs:label "datePublished";
+    <https://schema.org/domainIncludes> <https://schema.org/Certification>, <https://schema.org/CreativeWork>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Date>, <https://schema.org/DateTime>.
+<https://schema.org/description> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "A description of the item.";
+    rdfs:label "description";
+    <http://www.w3.org/2002/07/owl#equivalentProperty> <http://ogp.me/ns#description>, <http://purl.org/dc/terms/description>, <https://ref.gs1.org/voc/description>;
+    <https://schema.org/domainIncludes> <https://schema.org/Thing>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Text>, <https://schema.org/TextObject>.
+<https://schema.org/digitalSourceType> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "Indicates an IPTCDigitalSourceEnumeration code indicating the nature of the digital source(s) for some [[CreativeWork]].";
+    rdfs:label "digitalSourceType";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>;
+    <https://schema.org/rangeIncludes> <https://schema.org/IPTCDigitalSourceEnumeration>;
+    <https://schema.org/source> <https://github.com/schemaorg/schemaorg/issues/3392>.
+<https://schema.org/disambiguatingDescription> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "A sub property of description. A short description of the item used to disambiguate from other, similar items. Information from other properties (in particular, name) may be necessary for the description to be useful for disambiguation.";
+    rdfs:label "disambiguatingDescription";
+    rdfs:subPropertyOf <https://schema.org/description>;
+    <https://schema.org/domainIncludes> <https://schema.org/Thing>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Text>.
+<https://schema.org/discussionUrl> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "A link to the page containing the comments of the CreativeWork.";
+    rdfs:label "discussionUrl";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>;
+    <https://schema.org/rangeIncludes> <https://schema.org/URL>.
+<https://schema.org/displayLocation> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "The location at which an item can be viewed or experienced in-person.";
+    rdfs:label "displayLocation";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>, <https://schema.org/Product>;
+    <https://schema.org/isPartOf> <https://pending.schema.org>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Place>;
+    <https://schema.org/source> <https://github.com/schemaorg/schemaorg/issues/4513>.
+<https://schema.org/distribution> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "A downloadable form of this dataset, at a specific location, in a specific format. This property can be repeated if different variations are available. There is no expectation that different downloadable distributions must contain exactly equivalent information (see also [DCAT](https://www.w3.org/TR/vocab-dcat-3/#Class:Distribution) on this point). Different distributions might include or exclude different subsets of the entire dataset, for example.";
+    rdfs:label "distribution";
+    <https://schema.org/domainIncludes> <https://schema.org/Dataset>;
+    <https://schema.org/rangeIncludes> <https://schema.org/DataDownload>.
+<https://schema.org/editEIDR> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "An [EIDR](https://eidr.org/) (Entertainment Identifier Registry) [[identifier]] representing a specific edit / edition for a work of film or television.\n\nFor example, the motion picture known as \"Ghostbusters\" whose [[titleEIDR]] is \"10.5240/7EC7-228A-510A-053E-CBB8-J\" has several edits, e.g. \"10.5240/1F2A-E1C5-680A-14C6-E76B-I\" and \"10.5240/8A35-3BEE-6497-5D12-9E4F-3\".\n\nSince schema.org types like [[Movie]] and [[TVEpisode]] can be used for both works and their multiple expressions, it is possible to use [[titleEIDR]] alone (for a general description), or alongside [[editEIDR]] for a more edit-specific description.\n";
+    rdfs:label "editEIDR";
+    rdfs:subPropertyOf <https://schema.org/identifier>;
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Text>, <https://schema.org/URL>;
+    <https://schema.org/source> <https://github.com/schemaorg/schemaorg/issues/2469>.
+<https://schema.org/editor> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "Specifies the Person who edited the CreativeWork.";
+    rdfs:label "editor";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Person>.
+<https://schema.org/educationalAlignment> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "An alignment to an established educational framework.\n\nThis property should not be used where the nature of the alignment can be described using a simple property, for example to express that a resource [[teaches]] or [[assesses]] a competency.";
+    rdfs:label "educationalAlignment";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>, <https://schema.org/LearningResource>;
+    <https://schema.org/rangeIncludes> <https://schema.org/AlignmentObject>.
+<https://schema.org/educationalLevel> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "The level in terms of progression through an educational or training context. Examples of educational levels include 'beginner', 'intermediate' or 'advanced', and formal sets of level indicators.";
+    rdfs:label "educationalLevel";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>, <https://schema.org/EducationEvent>, <https://schema.org/EducationalOccupationalCredential>, <https://schema.org/LearningResource>;
+    <https://schema.org/isPartOf> <https://pending.schema.org>;
+    <https://schema.org/rangeIncludes> <https://schema.org/DefinedTerm>, <https://schema.org/Text>, <https://schema.org/URL>;
+    <https://schema.org/source> <https://github.com/schemaorg/schemaorg/issues/1779>.
+<https://schema.org/educationalUse> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "The purpose of a work in the context of education; for example, 'assignment', 'group work'.";
+    rdfs:label "educationalUse";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>, <https://schema.org/LearningResource>;
+    <https://schema.org/rangeIncludes> <https://schema.org/DefinedTerm>, <https://schema.org/Text>.
+<https://schema.org/encoding> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "A media object that encodes this CreativeWork. This property is a synonym for associatedMedia.";
+    rdfs:label "encoding";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>;
+    <https://schema.org/inverseOf> <https://schema.org/encodesCreativeWork>;
+    <https://schema.org/rangeIncludes> <https://schema.org/MediaObject>.
+<https://schema.org/encodingFormat> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "Media type typically expressed using a MIME format (see [IANA site](http://www.iana.org/assignments/media-types/media-types.xhtml) and [MDN reference](https://developer.mozilla.org/en-US/docs/Web/HTTP/Basics_of_HTTP/MIME_types)), e.g. application/zip for a SoftwareApplication binary, audio/mpeg for .mp3 etc.\n\nIn cases where a [[CreativeWork]] has several media type representations, [[encoding]] can be used to indicate each [[MediaObject]] alongside particular [[encodingFormat]] information.\n\nUnregistered or niche encoding and file formats can be indicated instead via the most appropriate URL, e.g. defining Web page or a Wikipedia/Wikidata entry.";
+    rdfs:label "encodingFormat";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>, <https://schema.org/MediaObject>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Text>, <https://schema.org/URL>.
+<https://schema.org/encodings> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "A media object that encodes this CreativeWork.";
+    rdfs:label "encodings";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>;
+    <https://schema.org/rangeIncludes> <https://schema.org/MediaObject>;
+    <https://schema.org/supersededBy> <https://schema.org/encoding>.
+<https://schema.org/exampleOfWork> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "A creative work that this work is an example/instance/realization/derivation of.";
+    rdfs:label "exampleOfWork";
+    <https://schema.org/contributor> <https://schema.org/docs/collab/bibex>;
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>;
+    <https://schema.org/inverseOf> <https://schema.org/workExample>;
+    <https://schema.org/rangeIncludes> <https://schema.org/CreativeWork>.
+<https://schema.org/expires> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "Date the content expires and is no longer useful or available. For example a [[VideoObject]] or [[NewsArticle]] whose availability or relevance is time-limited, a [[ClaimReview]] fact check whose publisher wants to indicate that it may no longer be relevant (or helpful to highlight) after some date, or a [[Certification]] the validity has expired.";
+    rdfs:label "expires";
+    <https://schema.org/domainIncludes> <https://schema.org/Certification>, <https://schema.org/CreativeWork>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Date>, <https://schema.org/DateTime>.
+<https://schema.org/fileFormat> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "Media type, typically MIME format (see [IANA site](http://www.iana.org/assignments/media-types/media-types.xhtml)) of the content, e.g. application/zip of a SoftwareApplication binary. In cases where a CreativeWork has several media type representations, 'encoding' can be used to indicate each MediaObject alongside particular fileFormat information. Unregistered or niche file formats can be indicated instead via the most appropriate URL, e.g. defining Web page or a Wikipedia entry.";
+    rdfs:label "fileFormat";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Text>, <https://schema.org/URL>;
+    <https://schema.org/supersededBy> <https://schema.org/encodingFormat>.
+<https://schema.org/funder> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "A person or organization that supports (sponsors) something through some kind of financial contribution.";
+    rdfs:label "funder";
+    rdfs:subPropertyOf <https://schema.org/sponsor>;
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>, <https://schema.org/Event>, <https://schema.org/Grant>, <https://schema.org/MonetaryGrant>, <https://schema.org/Organization>, <https://schema.org/Person>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Organization>, <https://schema.org/Person>.
+<https://schema.org/funding> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "A [[Grant]] that directly or indirectly provide funding or sponsorship for this item. See also [[ownershipFundingInfo]].";
+    rdfs:label "funding";
+    <https://schema.org/contributor> <https://schema.org/docs/collab/TP>;
+    <https://schema.org/domainIncludes> <https://schema.org/BioChemEntity>, <https://schema.org/CreativeWork>, <https://schema.org/Event>, <https://schema.org/MedicalEntity>, <https://schema.org/Organization>, <https://schema.org/Person>, <https://schema.org/Product>;
+    <https://schema.org/inverseOf> <https://schema.org/fundedItem>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Grant>;
+    <https://schema.org/source> <https://github.com/schemaorg/schemaorg/issues/383>.
+<https://schema.org/genre> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "Genre of the creative work, broadcast channel or group.";
+    rdfs:label "genre";
+    <https://schema.org/domainIncludes> <https://schema.org/BroadcastChannel>, <https://schema.org/CreativeWork>, <https://schema.org/MusicGroup>;
+    <https://schema.org/rangeIncludes> <https://schema.org/DefinedTerm>, <https://schema.org/Text>, <https://schema.org/URL>.
+<https://schema.org/hasPart> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "Indicates an item or CreativeWork that is part of this item, or CreativeWork (in some sense).";
+    rdfs:label "hasPart";
+    <https://schema.org/contributor> <https://schema.org/docs/collab/bibex>;
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>;
+    <https://schema.org/inverseOf> <https://schema.org/isPartOf>;
+    <https://schema.org/rangeIncludes> <https://schema.org/CreativeWork>.
+<https://schema.org/headline> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "Headline of the article.";
+    rdfs:label "headline";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Text>.
+<https://schema.org/identifier> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "The identifier property represents any kind of identifier for any kind of [[Thing]], such as ISBNs, GTIN codes, UUIDs etc. Schema.org provides dedicated properties for representing many of these, either as textual strings or as URL (URI) links. See [background notes](/docs/datamodel.html#identifierBg) for more details.\n        ";
+    rdfs:label "identifier";
+    <http://www.w3.org/2002/07/owl#equivalentProperty> <http://purl.org/dc/terms/identifier>, <https://www.omg.org/spec/Commons/Identifiers/identifiedBy>;
+    <https://schema.org/domainIncludes> <https://schema.org/Thing>;
+    <https://schema.org/rangeIncludes> <https://schema.org/PropertyValue>, <https://schema.org/Text>, <https://schema.org/URL>.
+<https://schema.org/image> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "An image of the item. This can be a [[URL]] or a fully described [[ImageObject]].";
+    rdfs:label "image";
+    <http://www.w3.org/2002/07/owl#equivalentProperty> <http://ogp.me/ns#image>;
+    <https://schema.org/domainIncludes> <https://schema.org/Thing>;
+    <https://schema.org/rangeIncludes> <https://schema.org/ImageObject>, <https://schema.org/URL>.
+<https://schema.org/inLanguage> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "The language of the content or performance or used in an action. Please use one of the language codes from the [IETF BCP 47 standard](http://tools.ietf.org/html/bcp47). See also [[availableLanguage]].";
+    rdfs:label "inLanguage";
+    <http://www.w3.org/2002/07/owl#equivalentProperty> <http://purl.org/dc/terms/language>;
+    <https://schema.org/domainIncludes> <https://schema.org/BroadcastService>, <https://schema.org/CommunicateAction>, <https://schema.org/CreativeWork>, <https://schema.org/Event>, <https://schema.org/LinkRole>, <https://schema.org/PronounceableText>, <https://schema.org/WriteAction>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Language>, <https://schema.org/Text>;
+    <https://schema.org/source> <https://github.com/schemaorg/schemaorg/issues/2382>.
+<https://schema.org/includedDataCatalog> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "A data catalog which contains this dataset (this property was previously 'catalog', preferred name is now 'includedInDataCatalog').";
+    rdfs:label "includedDataCatalog";
+    <https://schema.org/domainIncludes> <https://schema.org/Dataset>;
+    <https://schema.org/rangeIncludes> <https://schema.org/DataCatalog>;
+    <https://schema.org/supersededBy> <https://schema.org/includedInDataCatalog>.
+<https://schema.org/includedInDataCatalog> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "A data catalog which contains this dataset.";
+    rdfs:label "includedInDataCatalog";
+    <https://schema.org/domainIncludes> <https://schema.org/Dataset>;
+    <https://schema.org/inverseOf> <https://schema.org/dataset>;
+    <https://schema.org/rangeIncludes> <https://schema.org/DataCatalog>.
+<https://schema.org/interactionStatistic> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "The number of interactions for the CreativeWork using the WebSite or SoftwareApplication. The most specific child type of InteractionCounter should be used.";
+    rdfs:label "interactionStatistic";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>, <https://schema.org/Organization>, <https://schema.org/Person>;
+    <https://schema.org/rangeIncludes> <https://schema.org/InteractionCounter>;
+    <https://schema.org/source> <https://github.com/schemaorg/schemaorg/issues/2421>.
+<https://schema.org/interactivityType> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "The predominant mode of learning supported by the learning resource. Acceptable values are 'active', 'expositive', or 'mixed'.";
+    rdfs:label "interactivityType";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Text>.
+<https://schema.org/interpretedAsClaim> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "Used to indicate a specific claim contained, implied, translated or refined from the content of a [[MediaObject]] or other [[CreativeWork]]. The interpreting party can be indicated using [[claimInterpreter]].";
+    rdfs:label "interpretedAsClaim";
+    rdfs:subPropertyOf <https://schema.org/description>;
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>, <https://schema.org/MediaObject>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Claim>;
+    <https://schema.org/source> <https://github.com/schemaorg/schemaorg/issues/2450>.
+<https://schema.org/isAccessibleForFree> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "A flag to signal that the item, event, or place is accessible for free.";
+    rdfs:label "isAccessibleForFree";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>, <https://schema.org/Event>, <https://schema.org/Place>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Boolean>.
+<https://schema.org/isBasedOn> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "A resource from which this work is derived or from which it is a modification or adaptation.";
+    rdfs:label "isBasedOn";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>;
+    <https://schema.org/rangeIncludes> <https://schema.org/CreativeWork>, <https://schema.org/Product>, <https://schema.org/URL>.
+<https://schema.org/isBasedOnUrl> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "A resource that was used in the creation of this resource. This term can be repeated for multiple sources. For example, http://example.com/great-multiplication-intro.html.";
+    rdfs:label "isBasedOnUrl";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>;
+    <https://schema.org/rangeIncludes> <https://schema.org/CreativeWork>, <https://schema.org/Product>, <https://schema.org/URL>;
+    <https://schema.org/supersededBy> <https://schema.org/isBasedOn>.
+<https://schema.org/isFamilyFriendly> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "Indicates whether this content is family friendly.";
+    rdfs:label "isFamilyFriendly";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>, <https://schema.org/Offer>, <https://schema.org/Product>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Boolean>.
+<https://schema.org/isPartOf> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "Indicates an item or CreativeWork that this item, or CreativeWork (in some sense), is part of.";
+    rdfs:label "isPartOf";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>;
+    <https://schema.org/inverseOf> <https://schema.org/hasPart>;
+    <https://schema.org/rangeIncludes> <https://schema.org/CreativeWork>, <https://schema.org/URL>.
+<https://schema.org/issn> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "The International Standard Serial Number (ISSN) that identifies this serial publication. You can repeat this property to identify different formats of, or the linking ISSN (ISSN-L) for, this serial publication.";
+    rdfs:label "issn";
+    rdfs:subPropertyOf <https://schema.org/identifier>;
+    <http://www.w3.org/2002/07/owl#equivalentProperty> <http://purl.org/ontology/bibo/issn>;
+    <https://schema.org/contributor> <https://schema.org/docs/collab/bibex>;
+    <https://schema.org/domainIncludes> <https://schema.org/Blog>, <https://schema.org/CreativeWorkSeries>, <https://schema.org/Dataset>, <https://schema.org/WebSite>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Text>.
+<https://schema.org/keywords> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "Keywords or tags used to describe some item. Multiple textual entries in a keywords list are typically delimited by commas, or by repeating the property.";
+    rdfs:label "keywords";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>, <https://schema.org/Event>, <https://schema.org/Organization>, <https://schema.org/Place>, <https://schema.org/Product>;
+    <https://schema.org/rangeIncludes> <https://schema.org/DefinedTerm>, <https://schema.org/Text>, <https://schema.org/URL>.
+<https://schema.org/learningResourceType> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "The predominant type or kind characterizing the learning resource. For example, 'presentation', 'handout'.";
+    rdfs:label "learningResourceType";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>, <https://schema.org/LearningResource>;
+    <https://schema.org/rangeIncludes> <https://schema.org/DefinedTerm>, <https://schema.org/Text>.
+<https://schema.org/license> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "A license document that applies to this content, typically indicated by URL.";
+    rdfs:label "license";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>;
+    <https://schema.org/rangeIncludes> <https://schema.org/CreativeWork>, <https://schema.org/URL>.
+<https://schema.org/locationCreated> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "The location where the CreativeWork was created, which may not be the same as the location depicted in the CreativeWork.";
+    rdfs:label "locationCreated";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Place>.
+<https://schema.org/mainEntity> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "Indicates the primary entity described in some page or other CreativeWork.";
+    rdfs:label "mainEntity";
+    rdfs:subPropertyOf <https://schema.org/about>;
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>;
+    <https://schema.org/inverseOf> <https://schema.org/mainEntityOfPage>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Thing>.
+<https://schema.org/mainEntityOfPage> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "Indicates a page (or other CreativeWork) for which this thing is the main entity being described. See [background notes](/docs/datamodel.html#mainEntityBackground) for details.";
+    rdfs:label "mainEntityOfPage";
+    <https://schema.org/domainIncludes> <https://schema.org/Thing>;
+    <https://schema.org/inverseOf> <https://schema.org/mainEntity>;
+    <https://schema.org/rangeIncludes> <https://schema.org/CreativeWork>, <https://schema.org/URL>.
+<https://schema.org/maintainer> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "A maintainer of a [[Dataset]], software package ([[SoftwareApplication]]), or other [[Project]]. A maintainer is a [[Person]] or [[Organization]] that manages contributions to, and/or publication of, some (typically complex) artifact. It is common for distributions of software and data to be based on \"upstream\" sources. When [[maintainer]] is applied to a specific version of something e.g. a particular version or packaging of a [[Dataset]], it is always  possible that the upstream source has a different maintainer. The [[isBasedOn]] property can be used to indicate such relationships between datasets to make the different maintenance roles clear. Similarly in the case of software, a package may have dedicated maintainers working on integration into software distributions such as Ubuntu, as well as upstream maintainers of the underlying work.\n      ";
+    rdfs:label "maintainer";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Organization>, <https://schema.org/Person>;
+    <https://schema.org/source> <https://github.com/schemaorg/schemaorg/issues/2311>.
+<https://schema.org/material> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "A material that something is made from, e.g. leather, wool, cotton, paper.";
+    rdfs:label "material";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>, <https://schema.org/Product>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Product>, <https://schema.org/Text>, <https://schema.org/URL>.
+<https://schema.org/materialExtent> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "The quantity of the materials being described or an expression of the physical space they occupy."@en;
+    rdfs:label "materialExtent"@en;
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>;
+    <https://schema.org/rangeIncludes> <https://schema.org/QuantitativeValue>, <https://schema.org/Text>;
+    <https://schema.org/source> <https://github.com/schemaorg/schemaorg/issues/1759>.
+<https://schema.org/measurementMethod> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "A subproperty of [[measurementTechnique]] that can be used for specifying specific methods, in particular via [[MeasurementMethodEnum]].";
+    rdfs:label "measurementMethod";
+    rdfs:subPropertyOf <https://schema.org/measurementTechnique>;
+    <https://schema.org/domainIncludes> <https://schema.org/DataCatalog>, <https://schema.org/DataDownload>, <https://schema.org/Dataset>, <https://schema.org/Observation>, <https://schema.org/PropertyValue>, <https://schema.org/StatisticalVariable>;
+    <https://schema.org/rangeIncludes> <https://schema.org/DefinedTerm>, <https://schema.org/MeasurementMethodEnum>, <https://schema.org/Text>, <https://schema.org/URL>;
+    <https://schema.org/source> <https://github.com/schemaorg/schemaorg/issues/1425>.
+<https://schema.org/measurementTechnique> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "A technique, method or technology used in an [[Observation]], [[StatisticalVariable]] or [[Dataset]] (or [[DataDownload]], [[DataCatalog]]), corresponding to the method used for measuring the corresponding variable(s) (for datasets, described using [[variableMeasured]]; for [[Observation]], a [[StatisticalVariable]]). Often but not necessarily each [[variableMeasured]] will have an explicit representation as (or mapping to) an property such as those defined in Schema.org, or other RDF vocabularies and \"knowledge graphs\". In that case the subproperty of [[variableMeasured]] called [[measuredProperty]] is applicable.\n    \nThe [[measurementTechnique]] property helps when extra clarification is needed about how a [[measuredProperty]] was measured. This is oriented towards scientific and scholarly dataset publication but may have broader applicability; it is not intended as a full representation of measurement, but can often serve as a high level summary for dataset discovery. \n\nFor example, if [[variableMeasured]] is: molecule concentration, [[measurementTechnique]] could be: \"mass spectrometry\" or \"nmr spectroscopy\" or \"colorimetry\" or \"immunofluorescence\". If the [[variableMeasured]] is \"depression rating\", the [[measurementTechnique]] could be \"Zung Scale\" or \"HAM-D\" or \"Beck Depression Inventory\". \n\nIf there are several [[variableMeasured]] properties recorded for some given data object, use a [[PropertyValue]] for each [[variableMeasured]] and attach the corresponding [[measurementTechnique]]. The value can also be from an enumeration, organized as a [[MeasurementMethodEnum]].";
+    rdfs:label "measurementTechnique";
+    <https://schema.org/domainIncludes> <https://schema.org/DataCatalog>, <https://schema.org/DataDownload>, <https://schema.org/Dataset>, <https://schema.org/Observation>, <https://schema.org/PropertyValue>, <https://schema.org/StatisticalVariable>;
+    <https://schema.org/rangeIncludes> <https://schema.org/DefinedTerm>, <https://schema.org/MeasurementMethodEnum>, <https://schema.org/Text>, <https://schema.org/URL>;
+    <https://schema.org/source> <https://github.com/schemaorg/schemaorg/issues/1425>.
+<https://schema.org/mentions> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "Indicates that the CreativeWork contains a reference to, but is not necessarily about a concept.";
+    rdfs:label "mentions";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Thing>.
+<https://schema.org/name> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "The name of the item.";
+    rdfs:label "name";
+    rdfs:subPropertyOf rdfs:label;
+    <http://www.w3.org/2002/07/owl#equivalentProperty> <http://ogp.me/ns#title>, <http://purl.org/dc/terms/title>, <https://www.omg.org/spec/Commons/Text/hasName>;
+    <https://schema.org/domainIncludes> <https://schema.org/Thing>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Text>.
+<https://schema.org/offers> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "An offer to provide this item&#x2014;for example, an offer to sell a product, rent the DVD of a movie, perform a service, or give away tickets to an event. Use [[businessFunction]] to indicate the kind of transaction offered, i.e. sell, lease, etc. This property can also be used to describe a [[Demand]]. While this property is listed as expected on a number of common types, it can be used in others. In that case, using a second type, such as Product or a subtype of Product, can clarify the nature of the offer.\n      ";
+    rdfs:label "offers";
+    <http://www.w3.org/2002/07/owl#equivalentProperty> <https://spec.edmcouncil.org/fibo/ontology/FND/ProductsAndServices/ProductsAndServices/isProductOf>;
+    <https://schema.org/domainIncludes> <https://schema.org/AggregateOffer>, <https://schema.org/CreativeWork>, <https://schema.org/EducationalOccupationalProgram>, <https://schema.org/Event>, <https://schema.org/MenuItem>, <https://schema.org/Product>, <https://schema.org/Service>, <https://schema.org/Trip>;
+    <https://schema.org/inverseOf> <https://schema.org/itemOffered>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Demand>, <https://schema.org/Offer>;
+    <https://schema.org/source> <https://github.com/schemaorg/schemaorg/issues/2289>.
+<https://schema.org/owner> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "A person or organization who owns this Thing.";
+    rdfs:label "owner";
+    <https://schema.org/domainIncludes> <https://schema.org/Thing>;
+    <https://schema.org/inverseOf> <https://schema.org/owns>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Organization>, <https://schema.org/Person>;
+    <https://schema.org/source> <https://github.com/schemaorg/schemaorg/issues/4603>.
+<https://schema.org/pattern> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "A pattern that something has, for example 'polka dot', 'striped', 'Canadian flag'. Values are typically expressed as text, although links to controlled value schemes are also supported.";
+    rdfs:label "pattern";
+    <http://www.w3.org/2002/07/owl#equivalentProperty> <http://unece.org/vocab#printDesignDescription>;
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>, <https://schema.org/Product>;
+    <https://schema.org/rangeIncludes> <https://schema.org/DefinedTerm>, <https://schema.org/Text>;
+    <https://schema.org/source> <https://github.com/schemaorg/schemaorg/issues/1797>.
+<https://schema.org/position> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "The position of an item in a series or sequence of items.";
+    rdfs:label "position";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>, <https://schema.org/ListItem>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Integer>, <https://schema.org/Text>.
+<https://schema.org/potentialAction> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "Indicates a potential Action, which describes an idealized action in which this thing would play an 'object' role.";
+    rdfs:label "potentialAction";
+    <https://schema.org/domainIncludes> <https://schema.org/Thing>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Action>.
+<https://schema.org/producer> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "The person or organization who produced the work (e.g. music album, movie, TV/radio series etc.).";
+    rdfs:label "producer";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Organization>, <https://schema.org/Person>.
+<https://schema.org/provider> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "The service provider, service operator, or service performer; the goods producer. Another party (a seller) may offer those services or goods on behalf of the provider. A provider may also serve as the seller.";
+    rdfs:label "provider";
+    <http://www.w3.org/2002/07/owl#equivalentProperty> <http://unece.org/vocab#ServiceProvider>;
+    <https://schema.org/domainIncludes> <https://schema.org/Action>, <https://schema.org/CreativeWork>, <https://schema.org/EducationalOccupationalProgram>, <https://schema.org/FinancialIncentive>, <https://schema.org/Invoice>, <https://schema.org/OfferShippingDetails>, <https://schema.org/ParcelDelivery>, <https://schema.org/Reservation>, <https://schema.org/Service>, <https://schema.org/Trip>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Organization>, <https://schema.org/Person>;
+    <https://schema.org/source> <https://github.com/schemaorg/schemaorg/issues/2289>, <https://github.com/schemaorg/schemaorg/issues/2927>.
+<https://schema.org/publication> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "A publication event associated with the item.";
+    rdfs:label "publication";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>;
+    <https://schema.org/rangeIncludes> <https://schema.org/PublicationEvent>.
+<https://schema.org/publisher> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "The publisher of the article in question.";
+    rdfs:label "publisher";
+    <http://www.w3.org/2002/07/owl#equivalentProperty> <http://purl.org/dc/terms/publisher>;
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>, <https://schema.org/FinancialIncentive>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Organization>, <https://schema.org/Person>.
+<https://schema.org/publisherImprint> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "The publishing division which published the comic.";
+    rdfs:label "publisherImprint";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>;
+    <https://schema.org/isPartOf> <https://bib.schema.org>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Organization>.
+<https://schema.org/publishingPrinciples> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "The publishingPrinciples property indicates (typically via [[URL]]) a document describing the editorial principles of an [[Organization]] (or individual, e.g. a [[Person]] writing a blog) that relate to their activities as a publisher, e.g. ethics or diversity policies. When applied to a [[CreativeWork]] (e.g. [[NewsArticle]]) the principles are those of the party primarily responsible for the creation of the [[CreativeWork]].\n\nWhile such policies are most typically expressed in natural language, sometimes related information (e.g. indicating a [[funder]]) can be expressed using schema.org terminology.\n";
+    rdfs:label "publishingPrinciples";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>, <https://schema.org/Organization>, <https://schema.org/Person>;
+    <https://schema.org/rangeIncludes> <https://schema.org/CreativeWork>, <https://schema.org/URL>.
+<https://schema.org/recordedAt> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "The Event where the CreativeWork was recorded. The CreativeWork may capture all or part of the event.";
+    rdfs:label "recordedAt";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>;
+    <https://schema.org/inverseOf> <https://schema.org/recordedIn>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Event>.
+<https://schema.org/releasedEvent> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "The place and time the release was issued, expressed as a PublicationEvent.";
+    rdfs:label "releasedEvent";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>;
+    <https://schema.org/rangeIncludes> <https://schema.org/PublicationEvent>.
+<https://schema.org/review> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "A review of the item.";
+    rdfs:label "review";
+    <https://schema.org/domainIncludes> <https://schema.org/Brand>, <https://schema.org/CreativeWork>, <https://schema.org/Event>, <https://schema.org/Offer>, <https://schema.org/Organization>, <https://schema.org/Place>, <https://schema.org/Product>, <https://schema.org/Service>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Review>.
+<https://schema.org/reviews> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "Review of the item.";
+    rdfs:label "reviews";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>, <https://schema.org/Offer>, <https://schema.org/Organization>, <https://schema.org/Place>, <https://schema.org/Product>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Review>;
+    <https://schema.org/supersededBy> <https://schema.org/review>.
+<https://schema.org/sameAs> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "URL of a reference Web page that unambiguously indicates the item's identity. E.g. the URL of the item's Wikipedia page, Wikidata entry, or official website.";
+    rdfs:label "sameAs";
+    <https://schema.org/domainIncludes> <https://schema.org/Thing>;
+    <https://schema.org/rangeIncludes> <https://schema.org/URL>.
+<https://schema.org/schemaVersion> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "Indicates (by URL or string) a particular version of a schema used in some CreativeWork. This property was created primarily to\n    indicate the use of a specific schema.org release, e.g. ```10.0``` as a simple string, or more explicitly via URL, ```https://schema.org/docs/releases.html#v10.0```. There may be situations in which other schemas might usefully be referenced this way, e.g. ```http://dublincore.org/specifications/dublin-core/dces/1999-07-02/``` but this has not been carefully explored in the community.";
+    rdfs:label "schemaVersion";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Text>, <https://schema.org/URL>.
+<https://schema.org/sdDatePublished> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "Indicates the date on which the current structured data was generated / published. Typically used alongside [[sdPublisher]].";
+    rdfs:label "sdDatePublished";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Date>;
+    <https://schema.org/source> <https://github.com/schemaorg/schemaorg/issues/1886>.
+<https://schema.org/sdLicense> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "A license document that applies to this structured data, typically indicated by URL.";
+    rdfs:label "sdLicense";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>;
+    <https://schema.org/rangeIncludes> <https://schema.org/CreativeWork>, <https://schema.org/URL>;
+    <https://schema.org/source> <https://github.com/schemaorg/schemaorg/issues/1886>.
+<https://schema.org/sdPublisher> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "Indicates the party responsible for generating and publishing the current structured data markup, typically in cases where the structured data is derived automatically from existing published content but published on a different site. For example, student projects and open data initiatives often re-publish existing content with more explicitly structured metadata. The\n[[sdPublisher]] property helps make such practices more explicit.";
+    rdfs:label "sdPublisher";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Organization>, <https://schema.org/Person>;
+    <https://schema.org/source> <https://github.com/schemaorg/schemaorg/issues/1886>.
+<https://schema.org/size> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "A standardized size of a product or creative work, specified either through a simple textual string (for example 'XL', '32Wx34L'), a  QuantitativeValue with a unitCode, or a comprehensive and structured [[SizeSpecification]]; in other cases, the [[width]], [[height]], [[depth]] and [[weight]] properties may be more applicable. ";
+    rdfs:label "size";
+    <http://www.w3.org/2002/07/owl#equivalentProperty> <http://unece.org/vocab#sizeDescription>;
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>, <https://schema.org/Product>;
+    <https://schema.org/rangeIncludes> <https://schema.org/DefinedTerm>, <https://schema.org/QuantitativeValue>, <https://schema.org/SizeSpecification>, <https://schema.org/Text>;
+    <https://schema.org/source> <https://github.com/schemaorg/schemaorg/issues/1797>.
+<https://schema.org/sourceOrganization> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "The Organization on whose behalf the creator was working.";
+    rdfs:label "sourceOrganization";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Organization>.
+<https://schema.org/spatial> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "The \"spatial\" property can be used in cases when more specific properties\n(e.g. [[locationCreated]], [[spatialCoverage]], [[contentLocation]]) are not known to be appropriate.";
+    rdfs:label "spatial";
+    <http://www.w3.org/2002/07/owl#equivalentProperty> <http://purl.org/dc/terms/spatial>;
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Place>.
+<https://schema.org/spatialCoverage> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "The spatialCoverage of a CreativeWork indicates the place(s) which are the focus of the content. It is a subproperty of\n      contentLocation intended primarily for more technical and detailed materials. For example with a Dataset, it indicates\n      areas that the dataset describes: a dataset of New York weather would have spatialCoverage which was the place: the state of New York.";
+    rdfs:label "spatialCoverage";
+    rdfs:subPropertyOf <https://schema.org/contentLocation>;
+    <http://www.w3.org/2002/07/owl#equivalentProperty> <http://purl.org/dc/terms/spatial>;
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Place>.
+<https://schema.org/sponsor> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "A person or organization that supports a thing through a pledge, promise, or financial contribution. E.g. a sponsor of a Medical Study or a corporate sponsor of an event.";
+    rdfs:label "sponsor";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>, <https://schema.org/Event>, <https://schema.org/Grant>, <https://schema.org/MedicalStudy>, <https://schema.org/Organization>, <https://schema.org/Person>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Organization>, <https://schema.org/Person>.
+<https://schema.org/subjectOf> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "A CreativeWork or Event about this Thing.";
+    rdfs:label "subjectOf";
+    <https://schema.org/domainIncludes> <https://schema.org/Thing>;
+    <https://schema.org/inverseOf> <https://schema.org/about>;
+    <https://schema.org/rangeIncludes> <https://schema.org/CreativeWork>, <https://schema.org/Event>;
+    <https://schema.org/source> <https://github.com/schemaorg/schemaorg/issues/1670>.
+<https://schema.org/teaches> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "The item being described is intended to help a person learn the competency or learning outcome defined by the referenced term.";
+    rdfs:label "teaches";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>, <https://schema.org/EducationEvent>, <https://schema.org/LearningResource>;
+    <https://schema.org/rangeIncludes> <https://schema.org/DefinedTerm>, <https://schema.org/Text>;
+    <https://schema.org/source> <https://github.com/schemaorg/schemaorg/issues/2427>.
+<https://schema.org/temporal> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "The \"temporal\" property can be used in cases where more specific properties\n(e.g. [[temporalCoverage]], [[dateCreated]], [[dateModified]], [[datePublished]]) are not known to be appropriate.";
+    rdfs:label "temporal";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>;
+    <https://schema.org/rangeIncludes> <https://schema.org/DateTime>, <https://schema.org/Text>.
+<https://schema.org/temporalCoverage> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "The temporalCoverage of a CreativeWork indicates the period that the content applies to, i.e. that it describes, either as a DateTime or as a textual string indicating a time period in [ISO 8601 time interval format](https://en.wikipedia.org/wiki/ISO_8601#Time_intervals). In\n      the case of a Dataset it will typically indicate the relevant time period in a precise notation (e.g. for a 2011 census dataset, the year 2011 would be written \"2011/2012\"). Other forms of content, e.g. ScholarlyArticle, Book, TVSeries or TVEpisode, may indicate their temporalCoverage in broader terms - textually or via well-known URL.\n      Written works such as books may sometimes have precise temporal coverage too, e.g. a work set in 1939 - 1945 can be indicated in ISO 8601 interval format format via \"1939/1945\".\n\nOpen-ended date ranges can be written with \"..\" in place of the end date. For example, \"2015-11/..\" indicates a range beginning in November 2015 and with no specified final date. This is tentative and might be updated in future when ISO 8601 is officially updated.";
+    rdfs:label "temporalCoverage";
+    <http://www.w3.org/2002/07/owl#equivalentProperty> <http://purl.org/dc/terms/temporal>;
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>;
+    <https://schema.org/rangeIncludes> <https://schema.org/DateTime>, <https://schema.org/Text>, <https://schema.org/URL>.
+<https://schema.org/text> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "The textual content of this CreativeWork.";
+    rdfs:label "text";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Text>.
+<https://schema.org/thumbnail> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "Thumbnail image for an image or video.";
+    rdfs:label "thumbnail";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>;
+    <https://schema.org/rangeIncludes> <https://schema.org/ImageObject>.
+<https://schema.org/thumbnailUrl> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "A thumbnail image relevant to the Thing.";
+    rdfs:label "thumbnailUrl";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>;
+    <https://schema.org/rangeIncludes> <https://schema.org/URL>.
+<https://schema.org/timeRequired> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "Approximate or typical time it usually takes to work with or through the content of this work for the typical or target audience.";
+    rdfs:label "timeRequired";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Duration>.
+<https://schema.org/translationOfWork> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "The work that this work has been translated from. E.g. 物种起源 is a translationOf “On the Origin of Species”.";
+    rdfs:label "translationOfWork";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>;
+    <https://schema.org/inverseOf> <https://schema.org/workTranslation>;
+    <https://schema.org/isPartOf> <https://bib.schema.org>;
+    <https://schema.org/rangeIncludes> <https://schema.org/CreativeWork>.
+<https://schema.org/translator> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "Organization or person who adapts a creative work to different languages, regional differences and technical requirements of a target market, or that translates during some event.";
+    rdfs:label "translator";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>, <https://schema.org/Event>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Organization>, <https://schema.org/Person>.
+<https://schema.org/typicalAgeRange> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "The typical expected age range, e.g. '7-9', '11-'.";
+    rdfs:label "typicalAgeRange";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>, <https://schema.org/Event>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Text>.
+<https://schema.org/url> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "URL of the item.";
+    rdfs:label "url";
+    <http://www.w3.org/2002/07/owl#equivalentProperty> <http://ogp.me/ns#url>;
+    <https://schema.org/domainIncludes> <https://schema.org/Thing>;
+    <https://schema.org/rangeIncludes> <https://schema.org/URL>.
+<https://schema.org/usageInfo> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "The schema.org [[usageInfo]] property indicates further information about a [[CreativeWork]]. This property is applicable both to works that are freely available and to those that require payment or other transactions. It can reference additional information, e.g. community expectations on preferred linking and citation conventions, as well as purchasing details. For something that can be commercially licensed, usageInfo can provide detailed, resource-specific information about licensing options.\n\nThis property can be used alongside the license property which indicates license(s) applicable to some piece of content. The usageInfo property can provide information about other licensing options, e.g. acquiring commercial usage rights for an image that is also available under non-commercial creative commons licenses.";
+    rdfs:label "usageInfo";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>;
+    <https://schema.org/rangeIncludes> <https://schema.org/CreativeWork>, <https://schema.org/URL>;
+    <https://schema.org/source> <https://github.com/schemaorg/schemaorg/issues/2454>.
+<https://schema.org/variableMeasured> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "The variableMeasured property can indicate (repeated as necessary) the  variables that are measured in some dataset, either described as text or as pairs of identifier and description using PropertyValue, or more explicitly as a [[StatisticalVariable]].";
+    rdfs:label "variableMeasured";
+    <https://schema.org/domainIncludes> <https://schema.org/Dataset>, <https://schema.org/Observation>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Property>, <https://schema.org/PropertyValue>, <https://schema.org/StatisticalVariable>, <https://schema.org/Text>;
+    <https://schema.org/source> <https://github.com/schemaorg/schemaorg/issues/1083>.
+<https://schema.org/variablesMeasured> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "Originally named [[variablesMeasured]], the [[variableMeasured]] property can indicate (repeated as necessary) the  variables that are measured in some dataset, either described as text or as pairs of identifier and description using PropertyValue.";
+    rdfs:label "variablesMeasured";
+    <https://schema.org/domainIncludes> <https://schema.org/Dataset>;
+    <https://schema.org/isPartOf> <https://attic.schema.org>;
+    <https://schema.org/rangeIncludes> <https://schema.org/PropertyValue>, <https://schema.org/Text>.
+<https://schema.org/version> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "The version of the CreativeWork embodied by a specified resource.";
+    rdfs:label "version";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Number>, <https://schema.org/Text>.
+<https://schema.org/video> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "An embedded video object.";
+    rdfs:label "video";
+    <http://www.w3.org/2002/07/owl#equivalentProperty> <http://ogp.me/ns#video>;
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Clip>, <https://schema.org/VideoObject>.
+<https://schema.org/wordCount> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "The number of words in the text of the CreativeWork such as an Article, Book, etc.";
+    rdfs:label "wordCount";
+    <https://schema.org/domainIncludes> <https://schema.org/Article>, <https://schema.org/CreativeWork>;
+    <https://schema.org/rangeIncludes> <https://schema.org/Integer>.
+<https://schema.org/workExample> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "Example/instance/realization/derivation of the concept of this creative work. E.g. the paperback edition, first edition, or e-book.";
+    rdfs:label "workExample";
+    <https://schema.org/contributor> <https://schema.org/docs/collab/bibex>;
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>;
+    <https://schema.org/inverseOf> <https://schema.org/exampleOfWork>;
+    <https://schema.org/rangeIncludes> <https://schema.org/CreativeWork>.
+<https://schema.org/workTranslation> a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property>;
+    rdfs:comment "A work that is a translation of the content of this work. E.g. 西遊記 has an English workTranslation “Journey to the West”, a German workTranslation “Monkeys Pilgerfahrt” and a Vietnamese  translation Tây du ký bình khảo.";
+    rdfs:label "workTranslation";
+    <https://schema.org/domainIncludes> <https://schema.org/CreativeWork>;
+    <https://schema.org/inverseOf> <https://schema.org/translationOfWork>;
+    <https://schema.org/isPartOf> <https://bib.schema.org>;
+    <https://schema.org/rangeIncludes> <https://schema.org/CreativeWork>.
+<http://dbpedia.org/ontology/> <http://schema.org/name> "DBPedia ontology"@en;
+    <http://schema.org/url> "http://dbpedia.org/ontology/"@en;
+    a <http://schema.org/TechArticle>.
+<http://dcat.be/> <http://schema.org/name> "Linking data portals across Belgium."@en;
+    <http://schema.org/url> "http://dcat.be/"@en;
+    a <http://schema.org/TechArticle>.
+<http://dublincore.org/documents/dces/> <http://schema.org/name> "Dublin Core Metadata Element Set, Version 1.1"@en;
+    <http://schema.org/publisher> _:b11_b49;
+    <http://schema.org/url> "http://dublincore.org/documents/dces/"@en;
+    a <http://schema.org/TechArticle>.
+<http://dublincore.org/documents/profile-guidelines/> <http://schema.org/creator> _:b11_b136, _:b11_b137;
+    <http://schema.org/name> "Guidelines for Dublin Core Application Profiles"@en;
+    <http://schema.org/publisher> _:b11_b138;
+    <http://schema.org/url> "http://dublincore.org/documents/profile-guidelines/"@en;
+    a <http://schema.org/TechArticle>.
+<http://inspire.ec.europa.eu/metadata-codelist/DegreeOfConformity/> <http://schema.org/name> "INSPIRE Registry: Degrees of conformity"@en;
+    <http://schema.org/publisher> _:b11_b238;
+    <http://schema.org/url> "http://inspire.ec.europa.eu/metadata-codelist/DegreeOfConformity/"@en;
+    a <http://schema.org/TechArticle>.
+<http://inspire.ec.europa.eu/metadata-codelist/SpatialDataServiceType/> <http://schema.org/name> "INSPIRE Registry: Spatial data service types"@en;
+    <http://schema.org/publisher> _:b11_b170;
+    <http://schema.org/url> "http://inspire.ec.europa.eu/metadata-codelist/SpatialDataServiceType/"@en;
+    a <http://schema.org/TechArticle>.
+<http://iso25000.com/index.php/en/iso-25000-standards/iso-25012> <http://schema.org/name> "ISO/IEC 25012 - Data Quality model"@en;
+    <http://schema.org/url> "http://iso25000.com/index.php/en/iso-25000-standards/iso-25012"@en;
+    a <http://schema.org/TechArticle>.
+<http://patterns.dataincubator.org/book/> <http://schema.org/creator> _:b11_b145, _:b11_b146;
+    <http://schema.org/name> "Linked Data Patterns: A pattern catalogue for modelling, publishing, and consuming Linked Data"@en;
+    <http://schema.org/url> "http://patterns.dataincubator.org/book/"@en;
+    a <http://schema.org/TechArticle>.
+<http://schema.theodi.org/odrs> <http://schema.org/creator> _:b11_b219;
+    <http://schema.org/name> "Open Data Rights Statement Vocabulary"@en;
+    <http://schema.org/publisher> _:b11_b220;
+    <http://schema.org/url> "http://schema.theodi.org/odrs"@en;
+    a <http://schema.org/TechArticle>.
+<http://shex.io/shex-semantics/> <http://schema.org/name> "Shape Expressions Language 2.1"@en;
+    <http://schema.org/publisher> _:b11_b165;
+    <http://schema.org/url> "http://shex.io/shex-semantics/"@en;
+    a <http://schema.org/TechArticle>.
+<http://www.opengeospatial.org/standards/cat> <http://schema.org/creator> _:b11_b234, _:b11_b235, _:b11_b236;
+    <http://schema.org/name> "Catalogue Services 3.0 - General Model"@en;
+    <http://schema.org/publisher> _:b11_b237;
+    <http://schema.org/url> "http://www.opengeospatial.org/standards/cat"@en;
+    a <http://schema.org/TechArticle>.
+<http://www.opengeospatial.org/standards/wfs> <http://schema.org/creator> _:b11_b180;
+    <http://schema.org/name> "Web Feature Service 2.0 Interface Standard"@en;
+    <http://schema.org/publisher> _:b11_b181;
+    <http://schema.org/url> "http://www.opengeospatial.org/standards/wfs"@en;
+    a <http://schema.org/TechArticle>.
+<http://www.opengeospatial.org/standards/wms> <http://schema.org/creator> _:b11_b184;
+    <http://schema.org/name> "Web Map Service Implementation Specification"@en;
+    <http://schema.org/publisher> _:b11_b185;
+    <http://schema.org/url> "http://www.opengeospatial.org/standards/wms"@en;
+    a <http://schema.org/TechArticle>.
+<http://www.w3.org/ns/locn> <http://schema.org/creator> _:b11_b8, _:b11_b9;
+    <http://schema.org/name> "ISA Programme Location Core Vocabulary"@en;
+    <http://schema.org/publisher> _:b11_b10;
+    <http://schema.org/url> "http://www.w3.org/ns/locn"@en;
+    a <http://schema.org/TechArticle>.
+<http://xmlns.com/foaf/spec> <http://schema.org/creator> _:b11_b5, _:b11_b6;
+    <http://schema.org/name> "FOAF Vocabulary Specification 0.99 (Paddington Edition)"@en;
+    <http://schema.org/publisher> _:b11_b7;
+    <http://schema.org/url> "http://xmlns.com/foaf/spec"@en;
+    a <http://schema.org/TechArticle>.
+<https://data.norge.no/specification/dcat-ap-no/> <http://schema.org/name> "Standard for beskrivelse av datasett, datatjenester og datakataloger (DCAT-AP-NO)"@en;
+    <http://schema.org/url> "https://data.norge.no/specification/dcat-ap-no/"@en;
+    a <http://schema.org/TechArticle>.
+<https://datatagsuite.github.io/docs/html/> <http://schema.org/creator> _:b11_b119, _:b11_b120;
+    <http://schema.org/name> "Data Tag Suite"@en;
+    <http://schema.org/publisher> _:b11_b121;
+    <http://schema.org/url> "https://datatagsuite.github.io/docs/html/"@en;
+    a <http://schema.org/TechArticle>.
+<https://dcat-ap.de/def/> <http://schema.org/name> "Vokabulare und Dokumente für DCAT-AP.de"@en;
+    <http://schema.org/url> "https://dcat-ap.de/def/"@en;
+    a <http://schema.org/TechArticle>.
+<https://docs.dataportal.se/dcat/en/> <http://schema.org/creator> _:b11_b249;
+    <http://schema.org/name> "DCAT-AP-SE: Clarifications, translations and explanations of DCAT-AP for Sweden"@en;
+    <http://schema.org/url> "https://docs.dataportal.se/dcat/en/"@en;
+    a <http://schema.org/TechArticle>.
+<https://docs.italia.it/italia/daf/linee-guida-cataloghi-dati-dcat-ap-it/it/stabile/dcat-ap_it.html> <http://schema.org/name> "Profilo metadatazione DCAT-AP_IT"@en;
+    <http://schema.org/publisher> _:b11_b168;
+    <http://schema.org/url> "https://docs.italia.it/italia/daf/linee-guida-cataloghi-dati-dcat-ap-it/it/stabile/dcat-ap_it.html"@en;
+    a <http://schema.org/TechArticle>.
+<https://docs.ogc.org/is/22-047r1/22-047r1.html> <http://schema.org/creator> _:b11_b58, _:b11_b59, _:b11_b60, _:b11_b61, _:b11_b62, _:b11_b63, _:b11_b64, _:b11_b65, _:b11_b66;
+    <http://schema.org/name> "OGC GeoSPARQL - A Geographic Query Language for RDF Data"@en;
+    <http://schema.org/publisher> _:b11_b67;
+    <http://schema.org/url> "https://docs.ogc.org/is/22-047r1/22-047r1.html"@en;
+    a <http://schema.org/TechArticle>.
+<https://doi.org/10.1038/sdata.2016.18> <http://schema.org/creator> _:b11_b239;
+    <http://schema.org/name> "The FAIR Guiding Principles for scientific data management and stewardship"@en;
+    <http://schema.org/publisher> _:b11_b240;
+    <http://schema.org/url> "https://doi.org/10.1038/sdata.2016.18"@en;
+    a <http://schema.org/TechArticle>.
+<https://doi.org/10.2312/re3.008> <http://schema.org/creator> _:b11_b151;
+    <http://schema.org/name> "Metadata Schema for the Description of Research Data Repositories: version 3"@en;
+    <http://schema.org/publisher> _:b11_b152;
+    <http://schema.org/url> "https://doi.org/10.2312/re3.008"@en;
+    a <http://schema.org/TechArticle>.
+<https://doi.org/10.3233/SW-150175> <http://schema.org/creator> _:b11_b227;
+    <http://schema.org/name> "Quality assessment for Linked Data: A Survey"@en;
+    <http://schema.org/publisher> _:b11_b228;
+    <http://schema.org/url> "https://doi.org/10.3233/SW-150175"@en;
+    a <http://schema.org/TechArticle>.
+<https://github.com/UKGovLD/registry-core/wiki/Principles-and-concepts> <http://schema.org/name> "Linked Data Registry - Principles and Concepts"@en;
+    <http://schema.org/publisher> _:b11_b226;
+    <http://schema.org/url> "https://github.com/UKGovLD/registry-core/wiki/Principles-and-concepts"@en;
+    a <http://schema.org/TechArticle>.
+<https://github.com/dewitt/opensearch/blob/master/opensearch-1-1-draft-6.md> <http://schema.org/creator> _:b11_b190;
+    <http://schema.org/name> "OpenSearch 1.1 Draft 6"@en;
+    <http://schema.org/publisher> _:b11_b191;
+    <http://schema.org/url> "https://github.com/dewitt/opensearch/blob/master/opensearch-1-1-draft-6.md"@en;
+    a <http://schema.org/TechArticle>.
+<https://github.com/ewilderj/doap/wiki> <http://schema.org/creator> _:b11_b166;
+    <http://schema.org/name> "Description of a Project"@en;
+    <http://schema.org/url> "https://github.com/ewilderj/doap/wiki"@en;
+    a <http://schema.org/TechArticle>.
+<https://github.com/vivo-isf/vivo-isf> <http://schema.org/name> "VIVO-ISF Data Standard"@en;
+    <http://schema.org/url> "https://github.com/vivo-isf/vivo-isf"@en;
+    a <http://schema.org/TechArticle>.
+<https://joinup.ec.europa.eu/solution/dcat-application-profile-data-portals-europe> <http://schema.org/name> "DCAT Application Profile for data portals in Europe. Version 2.0.1"@en;
+    <http://schema.org/publisher> _:b11_b114;
+    <http://schema.org/url> "https://joinup.ec.europa.eu/solution/dcat-application-profile-data-portals-europe"@en;
+    a <http://schema.org/TechArticle>.
+<https://joinup.ec.europa.eu/solution/statdcat-application-profile-data-portals-europe> <http://schema.org/name> "StatDCAT-AP – DCAT Application Profile for description of statistical datasets. Version 1.0.1"@en;
+    <http://schema.org/publisher> _:b11_b248;
+    <http://schema.org/url> "https://joinup.ec.europa.eu/solution/statdcat-application-profile-data-portals-europe"@en;
+    a <http://schema.org/TechArticle>.
+<https://pav-ontology.github.io/pav/> <http://schema.org/creator> _:b11_b72, _:b11_b73;
+    <http://schema.org/name> "PAV - Provenance, Authoring and Versioning. Version 2.3.1"@en;
+    <http://schema.org/publisher> _:b11_b74;
+    <http://schema.org/url> "https://pav-ontology.github.io/pav/"@en;
+    a <http://schema.org/TechArticle>.
+<https://publications.europa.eu/en/web/eu-vocabularies/at-dataset/-/resource/dataset/access-right> <http://schema.org/name> "Named Authority List: Access rights"@en;
+    <http://schema.org/publisher> _:b11_b218;
+    <http://schema.org/url> "https://publications.europa.eu/en/web/eu-vocabularies/at-dataset/-/resource/dataset/access-right"@en;
+    a <http://schema.org/TechArticle>.
+<https://publications.europa.eu/en/web/eu-vocabularies/at-dataset/-/resource/dataset/concept-status> <http://schema.org/name> "Named Authority List: Concept statuses"@en;
+    <http://schema.org/publisher> _:b11_b225;
+    <http://schema.org/url> "https://publications.europa.eu/en/web/eu-vocabularies/at-dataset/-/resource/dataset/concept-status"@en;
+    a <http://schema.org/TechArticle>.
+<https://publications.europa.eu/en/web/eu-vocabularies/at-dataset/-/resource/dataset/dataset-status> <http://schema.org/name> "Named Authority List: Dataset statuses"@en;
+    <http://schema.org/publisher> _:b11_b224;
+    <http://schema.org/url> "https://publications.europa.eu/en/web/eu-vocabularies/at-dataset/-/resource/dataset/dataset-status"@en;
+    a <http://schema.org/TechArticle>.
+<https://schema.datacite.org/> <http://schema.org/creator> _:b11_b149;
+    <http://schema.org/name> "DataCite Metadata Schema"@en;
+    <http://schema.org/publisher> _:b11_b150;
+    <http://schema.org/url> "https://schema.datacite.org/"@en;
+    a <http://schema.org/TechArticle>.
+<https://schema.org/> <http://schema.org/name> "Schema.org"@en;
+    <http://schema.org/url> "https://schema.org/"@en;
+    a <http://schema.org/TechArticle>.
+<https://semiceu.github.io/GeoDCAT-AP/releases/> <http://schema.org/name> "GeoDCAT-AP: A geospatial extension for the DCAT application profile for data portals in Europe"@en;
+    <http://schema.org/publisher> _:b11_b167;
+    <http://schema.org/url> "https://semiceu.github.io/GeoDCAT-AP/releases/"@en;
+    a <http://schema.org/TechArticle>.
+<https://spdx.org/rdf/spdx-terms-v2.2/> <http://schema.org/name> "SPDX 2.2"@en;
+    <http://schema.org/publisher> _:b11_b33;
+    <http://schema.org/url> "https://spdx.org/rdf/spdx-terms-v2.2/"@en;
+    a <http://schema.org/TechArticle>.
+<https://web.archive.org/web/20200506120557/https://joinup.ec.europa.eu/collection/semantic-interoperability-community-semic/news/geodcat-apit> <http://schema.org/name> "GeoDCAT-AP in Italy, the national guidelines published"@en;
+    <http://schema.org/url> "https://web.archive.org/web/20200506120557/https://joinup.ec.europa.eu/collection/semantic-interoperability-community-semic/news/geodcat-apit"@en;
+    a <http://schema.org/TechArticle>.
+<https://web.archive.org/web/20210521035614/https://joinup.ec.europa.eu/svn/adms/ADMS_v1.00/ADMS_SKOS_v1.00.html> <http://schema.org/name> "Joinup. ADMS Controlled Vocabularies"@en;
+    <http://schema.org/publisher> _:b11_b223;
+    <http://schema.org/url> "https://web.archive.org/web/20210521035614/https://joinup.ec.europa.eu/svn/adms/ADMS_v1.00/ADMS_SKOS_v1.00.html"@en;
+    a <http://schema.org/TechArticle>.
+<https://www.dublincore.org/specifications/dublin-core/dcmi-terms/> <http://schema.org/creator> _:b11_b0;
+    <http://schema.org/name> "DCMI Metadata Terms"@en;
+    <http://schema.org/publisher> _:b11_b1;
+    <http://schema.org/url> "https://www.dublincore.org/specifications/dublin-core/dcmi-terms/"@en;
+    a <http://schema.org/TechArticle>.
+<https://www.hydra-cg.com/spec/latest/core/> <http://schema.org/creator> _:b11_b197;
+    <http://schema.org/name> "Hydra Core Vocabulary"@en;
+    <http://schema.org/publisher> _:b11_b198;
+    <http://schema.org/url> "https://www.hydra-cg.com/spec/latest/core/"@en;
+    a <http://schema.org/TechArticle>.
+<https://www.iana.org/assignments/link-relations/> <http://schema.org/name> "Link Relations"@en;
+    <http://schema.org/publisher> _:b11_b201;
+    <http://schema.org/url> "https://www.iana.org/assignments/link-relations/"@en;
+    a <http://schema.org/TechArticle>.
+<https://www.iana.org/assignments/media-types/> <http://schema.org/name> "Media Types"@en;
+    <http://schema.org/publisher> _:b11_b57;
+    <http://schema.org/url> "https://www.iana.org/assignments/media-types/"@en;
+    a <http://schema.org/TechArticle>.
+<https://www.iana.org/assignments/uri-schemes/uri-schemes.xhtml> <http://schema.org/name> "Uniform Resource Identifier (URI) Schemes"@en;
+    <http://schema.org/publisher> _:b11_b217;
+    <http://schema.org/url> "https://www.iana.org/assignments/uri-schemes/uri-schemes.xhtml"@en;
+    a <http://schema.org/TechArticle>.
+<https://www.iso.org/standard/26020.html> <http://schema.org/creator> _:b11_b199;
+    <http://schema.org/name> "Geographic information -- Metadata"@en;
+    <http://schema.org/publisher> _:b11_b200;
+    <http://schema.org/url> "https://www.iso.org/standard/26020.html"@en;
+    a <http://schema.org/TechArticle>.
+<https://www.iso.org/standard/32546.html> <http://schema.org/creator> _:b11_b186;
+    <http://schema.org/name> "Geographic information -- Web map server interface"@en;
+    <http://schema.org/publisher> _:b11_b187;
+    <http://schema.org/url> "https://www.iso.org/standard/32546.html"@en;
+    a <http://schema.org/TechArticle>.
+<https://www.iso.org/standard/32553.html> <http://schema.org/creator> _:b11_b221;
+    <http://schema.org/name> "Geographic information -- Procedures for item registration"@en;
+    <http://schema.org/publisher> _:b11_b222;
+    <http://schema.org/url> "https://www.iso.org/standard/32553.html"@en;
+    a <http://schema.org/TechArticle>.
+<https://www.iso.org/standard/42136.html> <http://schema.org/creator> _:b11_b182;
+    <http://schema.org/name> "Geographic information -- Web Feature Service"@en;
+    <http://schema.org/publisher> _:b11_b183;
+    <http://schema.org/url> "https://www.iso.org/standard/42136.html"@en;
+    a <http://schema.org/TechArticle>.
+<https://www.iso.org/standard/43506.html> <http://schema.org/creator> _:b11_b207;
+    <http://schema.org/name> "Information and documentation -- Digital object identifier system"@en;
+    <http://schema.org/publisher> _:b11_b208;
+    <http://schema.org/url> "https://www.iso.org/standard/43506.html"@en;
+    a <http://schema.org/TechArticle>.
+<https://www.iso.org/standard/53798.html> <http://schema.org/creator> _:b11_b147;
+    <http://schema.org/name> "Geographic information -- Metadata -- Part 1: Fundamentals"@en;
+    <http://schema.org/publisher> _:b11_b148;
+    <http://schema.org/url> "https://www.iso.org/standard/53798.html"@en;
+    a <http://schema.org/TechArticle>.
+<https://www.openapis.org/> <http://schema.org/creator> _:b11_b171, _:b11_b172, _:b11_b173, _:b11_b174, _:b11_b175, _:b11_b176, _:b11_b177, _:b11_b178;
+    <http://schema.org/name> "OpenAPI Specification"@en;
+    <http://schema.org/publisher> _:b11_b179;
+    <http://schema.org/url> "https://www.openapis.org/"@en;
+    a <http://schema.org/TechArticle>.
+<https://www.rfc-editor.org/rfc/rfc2119> <http://schema.org/creator> _:b11_b75;
+    <http://schema.org/name> "Key words for use in RFCs to Indicate Requirement Levels"@en;
+    <http://schema.org/publisher> _:b11_b76;
+    <http://schema.org/url> "https://www.rfc-editor.org/rfc/rfc2119"@en;
+    a <http://schema.org/TechArticle>.
+<https://www.rfc-editor.org/rfc/rfc3986> <http://schema.org/creator> _:b11_b213, _:b11_b214, _:b11_b215;
+    <http://schema.org/name> "Uniform Resource Identifier (URI): Generic Syntax"@en;
+    <http://schema.org/publisher> _:b11_b216;
+    <http://schema.org/url> "https://www.rfc-editor.org/rfc/rfc3986"@en;
+    a <http://schema.org/TechArticle>.
+<https://www.rfc-editor.org/rfc/rfc3987> <http://schema.org/creator> _:b11_b139, _:b11_b140;
+    <http://schema.org/name> "Internationalized Resource Identifiers (IRIs)"@en;
+    <http://schema.org/publisher> _:b11_b141;
+    <http://schema.org/url> "https://www.rfc-editor.org/rfc/rfc3987"@en;
+    a <http://schema.org/TechArticle>.
+<https://www.rfc-editor.org/rfc/rfc5646> <http://schema.org/creator> _:b11_b156, _:b11_b157;
+    <http://schema.org/name> "Tags for Identifying Languages"@en;
+    <http://schema.org/publisher> _:b11_b158;
+    <http://schema.org/url> "https://www.rfc-editor.org/rfc/rfc5646"@en;
+    a <http://schema.org/TechArticle>.
+<https://www.rfc-editor.org/rfc/rfc8174> <http://schema.org/creator> _:b11_b77;
+    <http://schema.org/name> "Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"@en;
+    <http://schema.org/publisher> _:b11_b78;
+    <http://schema.org/url> "https://www.rfc-editor.org/rfc/rfc8174"@en;
+    a <http://schema.org/TechArticle>.
+<https://www.unidata.ucar.edu/software/netcdf/> <http://schema.org/name> "Network Common Data Form (NetCDF)"@en;
+    <http://schema.org/publisher> _:b11_b169;
+    <http://schema.org/url> "https://www.unidata.ucar.edu/software/netcdf/"@en;
+    a <http://schema.org/TechArticle>.
+<https://www.w3.org/1999/xhtml/vocab> <http://schema.org/creator> _:b11_b134;
+    <http://schema.org/name> "XHTML Vocabulary"@en;
+    <http://schema.org/publisher> _:b11_b135;
+    <http://schema.org/url> "https://www.w3.org/1999/xhtml/vocab"@en;
+    a <http://schema.org/TechArticle>.
+<https://www.w3.org/2003/01/geo/> <http://schema.org/creator> _:b11_b285;
+    <http://schema.org/name> "Basic Geo (WGS84 lat/long) Vocabulary"@en;
+    <http://schema.org/publisher> _:b11_b286;
+    <http://schema.org/url> "https://www.w3.org/2003/01/geo/"@en;
+    a <http://schema.org/TechArticle>.
+<https://www.w3.org/TR/2020/REC-vocab-dcat-2-20200204/> <http://schema.org/creator> _:b11_b287, _:b11_b288, _:b11_b289, _:b11_b290, _:b11_b291, _:b11_b292;
+    <http://schema.org/name> "Data Catalog Vocabulary (DCAT) - Version 2"@en;
+    <http://schema.org/publisher> _:b11_b293;
+    <http://schema.org/url> "https://www.w3.org/TR/2020/REC-vocab-dcat-2-20200204/"@en;
+    a <http://schema.org/TechArticle>.
+<https://www.w3.org/TR/2020/WD-vocab-dcat-3-20201217/> <http://schema.org/creator> _:b11_b278, _:b11_b279, _:b11_b280, _:b11_b281, _:b11_b282, _:b11_b283;
+    <http://schema.org/name> "Data Catalog Vocabulary (DCAT) - Version 3"@en;
+    <http://schema.org/publisher> _:b11_b284;
+    <http://schema.org/url> "https://www.w3.org/TR/2020/WD-vocab-dcat-3-20201217/"@en;
+    a <http://schema.org/TechArticle>.
+<https://www.w3.org/TR/2021/WD-vocab-dcat-3-20210504/> <http://schema.org/creator> _:b11_b271, _:b11_b272, _:b11_b273, _:b11_b274, _:b11_b275, _:b11_b276;
+    <http://schema.org/name> "Data Catalog Vocabulary (DCAT) - Version 3"@en;
+    <http://schema.org/publisher> _:b11_b277;
+    <http://schema.org/url> "https://www.w3.org/TR/2021/WD-vocab-dcat-3-20210504/"@en;
+    a <http://schema.org/TechArticle>.
+<https://www.w3.org/TR/2022/WD-vocab-dcat-3-20220111/> <http://schema.org/creator> _:b11_b264, _:b11_b265, _:b11_b266, _:b11_b267, _:b11_b268, _:b11_b269;
+    <http://schema.org/name> "Data Catalog Vocabulary (DCAT) - Version 3"@en;
+    <http://schema.org/publisher> _:b11_b270;
+    <http://schema.org/url> "https://www.w3.org/TR/2022/WD-vocab-dcat-3-20220111/"@en;
+    a <http://schema.org/TechArticle>.
+<https://www.w3.org/TR/2022/WD-vocab-dcat-3-20220510/> <http://schema.org/creator> _:b11_b257, _:b11_b258, _:b11_b259, _:b11_b260, _:b11_b261, _:b11_b262;
+    <http://schema.org/name> "Data Catalog Vocabulary (DCAT) - Version 3"@en;
+    <http://schema.org/publisher> _:b11_b263;
+    <http://schema.org/url> "https://www.w3.org/TR/2022/WD-vocab-dcat-3-20220510/"@en;
+    a <http://schema.org/TechArticle>.
+<https://www.w3.org/TR/2024/CR-vocab-dcat-3-20240118/> <http://schema.org/creator> _:b11_b250, _:b11_b251, _:b11_b252, _:b11_b253, _:b11_b254, _:b11_b255;
+    <http://schema.org/name> "Data Catalog Vocabulary (DCAT) - Version 3"@en;
+    <http://schema.org/publisher> _:b11_b256;
+    <http://schema.org/url> "https://www.w3.org/TR/2024/CR-vocab-dcat-3-20240118/"@en;
+    a <http://schema.org/TechArticle>.
+<https://www.w3.org/TR/EARL10-Schema/> <http://schema.org/creator> _:b11_b125;
+    <http://schema.org/name> "Evaluation and Report Language (EARL) 1.0 Schema"@en;
+    <http://schema.org/publisher> _:b11_b126;
+    <http://schema.org/url> "https://www.w3.org/TR/EARL10-Schema/"@en;
+    a <http://schema.org/TechArticle>.
+<https://www.w3.org/TR/NOTE-datetime> <http://schema.org/name> "Date and Time Formats"@en;
+    <http://schema.org/publisher> _:b11_b155;
+    <http://schema.org/url> "https://www.w3.org/TR/NOTE-datetime"@en;
+    a <http://schema.org/TechArticle>.
+<https://www.w3.org/TR/UNDERSTANDING-WCAG20/> <http://schema.org/creator> _:b11_b68, _:b11_b69, _:b11_b70;
+    <http://schema.org/name> "Understanding WCAG 2.0"@en;
+    <http://schema.org/publisher> _:b11_b71;
+    <http://schema.org/url> "https://www.w3.org/TR/UNDERSTANDING-WCAG20/"@en;
+    a <http://schema.org/TechArticle>.
+<https://www.w3.org/TR/annotation-vocab/> <http://schema.org/creator> _:b11_b127, _:b11_b128, _:b11_b129;
+    <http://schema.org/name> "Web Annotation Vocabulary"@en;
+    <http://schema.org/publisher> _:b11_b130;
+    <http://schema.org/url> "https://www.w3.org/TR/annotation-vocab/"@en;
+    a <http://schema.org/TechArticle>.
+<https://www.w3.org/TR/dcat-ucr/> <http://schema.org/creator> _:b11_b92, _:b11_b93, _:b11_b94, _:b11_b95;
+    <http://schema.org/name> "Dataset Exchange Use Cases and Requirements"@en;
+    <http://schema.org/publisher> _:b11_b96;
+    <http://schema.org/url> "https://www.w3.org/TR/dcat-ucr/"@en;
+    a <http://schema.org/TechArticle>.
+<https://www.w3.org/TR/dwbp/> <http://schema.org/creator> _:b11_b53, _:b11_b54, _:b11_b55;
+    <http://schema.org/name> "Data on the Web Best Practices"@en;
+    <http://schema.org/publisher> _:b11_b56;
+    <http://schema.org/url> "https://www.w3.org/TR/dwbp/"@en;
+    a <http://schema.org/TechArticle>.
+<https://www.w3.org/TR/hcls-dataset/> <http://schema.org/creator> _:b11_b115, _:b11_b116, _:b11_b117;
+    <http://schema.org/name> "Dataset Descriptions: HCLS Community Profile"@en;
+    <http://schema.org/publisher> _:b11_b118;
+    <http://schema.org/url> "https://www.w3.org/TR/hcls-dataset/"@en;
+    a <http://schema.org/TechArticle>.
+<https://www.w3.org/TR/html-rdfa/> <http://schema.org/creator> _:b11_b102;
+    <http://schema.org/name> "HTML+RDFa 1.1 - Second Edition"@en;
+    <http://schema.org/publisher> _:b11_b103;
+    <http://schema.org/url> "https://www.w3.org/TR/html-rdfa/"@en;
+    a <http://schema.org/TechArticle>.
+<https://www.w3.org/TR/json-ld/> <http://schema.org/creator> _:b11_b110, _:b11_b111, _:b11_b112;
+    <http://schema.org/name> "JSON-LD 1.0"@en;
+    <http://schema.org/publisher> _:b11_b113;
+    <http://schema.org/url> "https://www.w3.org/TR/json-ld/"@en;
+    a <http://schema.org/TechArticle>.
+<https://www.w3.org/TR/odrl-model/> <http://schema.org/creator> _:b11_b50, _:b11_b51;
+    <http://schema.org/name> "ODRL Information Model 2.2"@en;
+    <http://schema.org/publisher> _:b11_b52;
+    <http://schema.org/url> "https://www.w3.org/TR/odrl-model/"@en;
+    a <http://schema.org/TechArticle>.
+<https://www.w3.org/TR/odrl-vocab/> <http://schema.org/creator> _:b11_b11, _:b11_b12, _:b11_b13, _:b11_b14;
+    <http://schema.org/name> "ODRL Vocabulary & Expression 2.2"@en;
+    <http://schema.org/publisher> _:b11_b15;
+    <http://schema.org/url> "https://www.w3.org/TR/odrl-vocab/"@en;
+    a <http://schema.org/TechArticle>.
+<https://www.w3.org/TR/owl-time/> <http://schema.org/creator> _:b11_b34, _:b11_b35;
+    <http://schema.org/name> "Time Ontology in OWL"@en;
+    <http://schema.org/publisher> _:b11_b36;
+    <http://schema.org/url> "https://www.w3.org/TR/owl-time/"@en;
+    a <http://schema.org/TechArticle>.
+<https://www.w3.org/TR/owl2-overview/> <http://schema.org/creator> _:b11_b47;
+    <http://schema.org/name> "OWL 2 Web Ontology Language Document Overview (Second Edition)"@en;
+    <http://schema.org/publisher> _:b11_b48;
+    <http://schema.org/url> "https://www.w3.org/TR/owl2-overview/"@en;
+    a <http://schema.org/TechArticle>.
+<https://www.w3.org/TR/owl2-syntax/> <http://schema.org/creator> _:b11_b16, _:b11_b17, _:b11_b18;
+    <http://schema.org/name> "OWL 2 Web Ontology Language Structural Specification and Functional-Style Syntax (Second Edition)"@en;
+    <http://schema.org/publisher> _:b11_b19;
+    <http://schema.org/url> "https://www.w3.org/TR/owl2-syntax/"@en;
+    a <http://schema.org/TechArticle>.
+<https://www.w3.org/TR/prov-o/> <http://schema.org/creator> _:b11_b20, _:b11_b21, _:b11_b22;
+    <http://schema.org/name> "PROV-O: The PROV Ontology"@en;
+    <http://schema.org/publisher> _:b11_b23;
+    <http://schema.org/url> "https://www.w3.org/TR/prov-o/"@en;
+    a <http://schema.org/TechArticle>.
+<https://www.w3.org/TR/rdf-schema/> <http://schema.org/creator> _:b11_b27, _:b11_b28;
+    <http://schema.org/name> "RDF Schema 1.1"@en;
+    <http://schema.org/publisher> _:b11_b29;
+    <http://schema.org/url> "https://www.w3.org/TR/rdf-schema/"@en;
+    a <http://schema.org/TechArticle>.
+<https://www.w3.org/TR/rdf-syntax-grammar/> <http://schema.org/creator> _:b11_b24, _:b11_b25;
+    <http://schema.org/name> "RDF 1.1 XML Syntax"@en;
+    <http://schema.org/publisher> _:b11_b26;
+    <http://schema.org/url> "https://www.w3.org/TR/rdf-syntax-grammar/"@en;
+    a <http://schema.org/TechArticle>.
+<https://www.w3.org/TR/rdf11-concepts/> <http://schema.org/creator> _:b11_b209, _:b11_b210, _:b11_b211;
+    <http://schema.org/name> "RDF 1.1 Concepts and Abstract Syntax"@en;
+    <http://schema.org/publisher> _:b11_b212;
+    <http://schema.org/url> "https://www.w3.org/TR/rdf11-concepts/"@en;
+    a <http://schema.org/TechArticle>.
+<https://www.w3.org/TR/rdf11-primer/> <http://schema.org/creator> _:b11_b142, _:b11_b143;
+    <http://schema.org/name> "RDF 1.1 Primer"@en;
+    <http://schema.org/publisher> _:b11_b144;
+    <http://schema.org/url> "https://www.w3.org/TR/rdf11-primer/"@en;
+    a <http://schema.org/TechArticle>.
+<https://www.w3.org/TR/sdw-bp/> <http://schema.org/creator> _:b11_b202, _:b11_b203, _:b11_b204, _:b11_b205;
+    <http://schema.org/name> "Spatial Data on the Web Best Practices"@en;
+    <http://schema.org/publisher> _:b11_b206;
+    <http://schema.org/url> "https://www.w3.org/TR/sdw-bp/"@en;
+    a <http://schema.org/TechArticle>.
+<https://www.w3.org/TR/shacl/> <http://schema.org/creator> _:b11_b162, _:b11_b163;
+    <http://schema.org/name> "Shapes Constraint Language (SHACL)"@en;
+    <http://schema.org/publisher> _:b11_b164;
+    <http://schema.org/url> "https://www.w3.org/TR/shacl/"@en;
+    a <http://schema.org/TechArticle>.
+<https://www.w3.org/TR/skos-reference/> <http://schema.org/creator> _:b11_b30, _:b11_b31;
+    <http://schema.org/name> "SKOS Simple Knowledge Organization System Reference"@en;
+    <http://schema.org/publisher> _:b11_b32;
+    <http://schema.org/url> "https://www.w3.org/TR/skos-reference/"@en;
+    a <http://schema.org/TechArticle>.
+<https://www.w3.org/TR/sparql11-protocol/> <http://schema.org/creator> _:b11_b229, _:b11_b230, _:b11_b231, _:b11_b232;
+    <http://schema.org/name> "SPARQL 1.1 Protocol"@en;
+    <http://schema.org/publisher> _:b11_b233;
+    <http://schema.org/url> "https://www.w3.org/TR/sparql11-protocol/"@en;
+    a <http://schema.org/TechArticle>.
+<https://www.w3.org/TR/sparql11-query/> <http://schema.org/creator> _:b11_b159, _:b11_b160;
+    <http://schema.org/name> "SPARQL 1.1 Query Language"@en;
+    <http://schema.org/publisher> _:b11_b161;
+    <http://schema.org/url> "https://www.w3.org/TR/sparql11-query/"@en;
+    a <http://schema.org/TechArticle>.
+<https://www.w3.org/TR/sparql11-service-description/> <http://schema.org/creator> _:b11_b188;
+    <http://schema.org/name> "SPARQL 1.1 Service Description"@en;
+    <http://schema.org/publisher> _:b11_b189;
+    <http://schema.org/url> "https://www.w3.org/TR/sparql11-service-description/"@en;
+    a <http://schema.org/TechArticle>.
+<https://www.w3.org/TR/turtle/> <http://schema.org/creator> _:b11_b107, _:b11_b108;
+    <http://schema.org/name> "RDF 1.1 Turtle"@en;
+    <http://schema.org/publisher> _:b11_b109;
+    <http://schema.org/url> "https://www.w3.org/TR/turtle/"@en;
+    a <http://schema.org/TechArticle>.
+<https://www.w3.org/TR/vcard-rdf/> <http://schema.org/creator> _:b11_b37, _:b11_b38;
+    <http://schema.org/name> "vCard Ontology - for describing People and Organizations"@en;
+    <http://schema.org/publisher> _:b11_b39;
+    <http://schema.org/url> "https://www.w3.org/TR/vcard-rdf/"@en;
+    a <http://schema.org/TechArticle>.
+<https://www.w3.org/TR/vocab-adms/> <http://schema.org/creator> _:b11_b79, _:b11_b80;
+    <http://schema.org/name> "Asset Description Metadata Schema (ADMS)"@en;
+    <http://schema.org/publisher> _:b11_b81;
+    <http://schema.org/url> "https://www.w3.org/TR/vocab-adms/"@en;
+    a <http://schema.org/TechArticle>.
+<https://www.w3.org/TR/vocab-data-cube/> <http://schema.org/creator> _:b11_b131, _:b11_b132;
+    <http://schema.org/name> "The RDF Data Cube Vocabulary"@en;
+    <http://schema.org/publisher> _:b11_b133;
+    <http://schema.org/url> "https://www.w3.org/TR/vocab-data-cube/"@en;
+    a <http://schema.org/TechArticle>.
+<https://www.w3.org/TR/vocab-dcat-1/> <http://schema.org/creator> _:b11_b89, _:b11_b90;
+    <http://schema.org/name> "Data Catalog Vocabulary (DCAT)"@en;
+    <http://schema.org/publisher> _:b11_b91;
+    <http://schema.org/url> "https://www.w3.org/TR/vocab-dcat-1/"@en;
+    a <http://schema.org/TechArticle>.
+<https://www.w3.org/TR/vocab-dcat-2/> <http://schema.org/creator> _:b11_b82, _:b11_b83, _:b11_b84, _:b11_b85, _:b11_b86, _:b11_b87;
+    <http://schema.org/name> "Data Catalog Vocabulary (DCAT) - Version 2"@en;
+    <http://schema.org/publisher> _:b11_b88;
+    <http://schema.org/url> "https://www.w3.org/TR/vocab-dcat-2/"@en;
+    a <http://schema.org/TechArticle>.
+<https://www.w3.org/TR/vocab-dcat-3/> <http://schema.org/alternativeHeadline> ""@en;
+    <http://schema.org/citation> <http://dbpedia.org/ontology/>, <http://dcat.be/>, <http://dublincore.org/documents/dces/>, <http://dublincore.org/documents/profile-guidelines/>, <http://inspire.ec.europa.eu/metadata-codelist/DegreeOfConformity/>, <http://inspire.ec.europa.eu/metadata-codelist/SpatialDataServiceType/>, <http://iso25000.com/index.php/en/iso-25000-standards/iso-25012>, <http://patterns.dataincubator.org/book/>, <http://schema.theodi.org/odrs>, <http://shex.io/shex-semantics/>, <http://www.opengeospatial.org/standards/cat>, <http://www.opengeospatial.org/standards/wfs>, <http://www.opengeospatial.org/standards/wms>, <http://www.w3.org/ns/locn>, <http://xmlns.com/foaf/spec>, <https://data.norge.no/specification/dcat-ap-no/>, <https://datatagsuite.github.io/docs/html/>, <https://dcat-ap.de/def/>, <https://docs.dataportal.se/dcat/en/>, <https://docs.italia.it/italia/daf/linee-guida-cataloghi-dati-dcat-ap-it/it/stabile/dcat-ap_it.html>, <https://docs.ogc.org/is/22-047r1/22-047r1.html>, <https://doi.org/10.1038/sdata.2016.18>, <https://doi.org/10.2312/re3.008>, <https://doi.org/10.3233/SW-150175>, <https://github.com/UKGovLD/registry-core/wiki/Principles-and-concepts>, <https://github.com/dewitt/opensearch/blob/master/opensearch-1-1-draft-6.md>, <https://github.com/ewilderj/doap/wiki>, <https://github.com/vivo-isf/vivo-isf>, <https://joinup.ec.europa.eu/solution/dcat-application-profile-data-portals-europe>, <https://joinup.ec.europa.eu/solution/statdcat-application-profile-data-portals-europe>, <https://pav-ontology.github.io/pav/>, <https://publications.europa.eu/en/web/eu-vocabularies/at-dataset/-/resource/dataset/access-right>, <https://publications.europa.eu/en/web/eu-vocabularies/at-dataset/-/resource/dataset/concept-status>, <https://publications.europa.eu/en/web/eu-vocabularies/at-dataset/-/resource/dataset/dataset-status>, <https://schema.datacite.org/>, <https://schema.org/>, <https://semiceu.github.io/GeoDCAT-AP/releases/>, <https://spdx.org/rdf/spdx-terms-v2.2/>, <https://web.archive.org/web/20200506120557/https://joinup.ec.europa.eu/collection/semantic-interoperability-community-semic/news/geodcat-apit>, <https://web.archive.org/web/20210521035614/https://joinup.ec.europa.eu/svn/adms/ADMS_v1.00/ADMS_SKOS_v1.00.html>, <https://www.dublincore.org/specifications/dublin-core/dcmi-terms/>, <https://www.hydra-cg.com/spec/latest/core/>, <https://www.iana.org/assignments/link-relations/>, <https://www.iana.org/assignments/media-types/>, <https://www.iana.org/assignments/uri-schemes/uri-schemes.xhtml>, <https://www.iso.org/standard/26020.html>, <https://www.iso.org/standard/32546.html>, <https://www.iso.org/standard/32553.html>, <https://www.iso.org/standard/42136.html>, <https://www.iso.org/standard/43506.html>, <https://www.iso.org/standard/53798.html>, <https://www.openapis.org/>, <https://www.rfc-editor.org/rfc/rfc2119>, <https://www.rfc-editor.org/rfc/rfc3986>, <https://www.rfc-editor.org/rfc/rfc3987>, <https://www.rfc-editor.org/rfc/rfc5646>, <https://www.rfc-editor.org/rfc/rfc8174>, <https://www.unidata.ucar.edu/software/netcdf/>, <https://www.w3.org/1999/xhtml/vocab>, <https://www.w3.org/2003/01/geo/>, <https://www.w3.org/TR/2020/REC-vocab-dcat-2-20200204/>, <https://www.w3.org/TR/2020/WD-vocab-dcat-3-20201217/>, <https://www.w3.org/TR/2021/WD-vocab-dcat-3-20210504/>, <https://www.w3.org/TR/2022/WD-vocab-dcat-3-20220111/>, <https://www.w3.org/TR/2022/WD-vocab-dcat-3-20220510/>, <https://www.w3.org/TR/2024/CR-vocab-dcat-3-20240118/>, <https://www.w3.org/TR/EARL10-Schema/>, <https://www.w3.org/TR/NOTE-datetime>, <https://www.w3.org/TR/UNDERSTANDING-WCAG20/>, <https://www.w3.org/TR/annotation-vocab/>, <https://www.w3.org/TR/dcat-ucr/>, <https://www.w3.org/TR/dwbp/>, <https://www.w3.org/TR/hcls-dataset/>, <https://www.w3.org/TR/html-rdfa/>, <https://www.w3.org/TR/json-ld/>, <https://www.w3.org/TR/odrl-model/>, <https://www.w3.org/TR/odrl-vocab/>, <https://www.w3.org/TR/owl-time/>, <https://www.w3.org/TR/owl2-overview/>, <https://www.w3.org/TR/owl2-syntax/>, <https://www.w3.org/TR/prov-o/>, <https://www.w3.org/TR/rdf-schema/>, <https://www.w3.org/TR/rdf-syntax-grammar/>, <https://www.w3.org/TR/rdf11-concepts/>, <https://www.w3.org/TR/rdf11-primer/>, <https://www.w3.org/TR/sdw-bp/>, <https://www.w3.org/TR/shacl/>, <https://www.w3.org/TR/skos-reference/>, <https://www.w3.org/TR/sparql11-protocol/>, <https://www.w3.org/TR/sparql11-query/>, <https://www.w3.org/TR/sparql11-service-description/>, <https://www.w3.org/TR/turtle/>, <https://www.w3.org/TR/vcard-rdf/>, <https://www.w3.org/TR/vocab-adms/>, <https://www.w3.org/TR/vocab-data-cube/>, <https://www.w3.org/TR/vocab-dcat-1/>, <https://www.w3.org/TR/vocab-dcat-2/>, <https://www.w3.org/TR/vocab-dcat/>, <https://www.w3.org/TR/vocab-dqv/>, <https://www.w3.org/TR/vocab-org/>, <https://www.w3.org/TR/vocab-ssn/>, <https://www.w3.org/TR/void/>, <https://www.w3.org/TR/wsdl20/>, <https://www.w3.org/TR/xmlschema11-2/>, <https://www.w3.org/TeamSubmission/2008/SUBM-n3-20080114/>;
+    <http://schema.org/copyrightHolder> _:b11_b294;
+    <http://schema.org/datePublished> "2024-08-22"^^xsd:date;
+    <http://schema.org/description> "DCAT is an RDF vocabulary designed to facilitate interoperability between data catalogs published on the Web.\n      This document defines the schema and provides examples for its use."@en;
+    <http://schema.org/discussionUrl> "https://github.com/w3c/dxwg/issues/"@en;
+    <http://schema.org/editor> _:b11_b295, _:b11_b297, _:b11_b299, _:b11_b301, _:b11_b303, _:b11_b305;
+    <http://schema.org/inLanguage> "en";
+    <http://schema.org/isBasedOn> <https://www.w3.org/TR/2020/REC-vocab-dcat-3-20200204/>;
+    <http://schema.org/license> <https://www.w3.org/copyright/software-license-2023/>;
+    <http://schema.org/name> "Data Catalog Vocabulary (DCAT) - Version 3"@en;
+    a <http://schema.org/TechArticle>, <http://www.w3.org/2001/02pd/rec54#REC>.
+<https://www.w3.org/TR/vocab-dcat/> <http://schema.org/creator> _:b11_b2, _:b11_b3;
+    <http://schema.org/name> "Data Catalog Vocabulary (DCAT)"@en;
+    <http://schema.org/publisher> _:b11_b4;
+    <http://schema.org/url> "https://www.w3.org/TR/vocab-dcat/"@en;
+    a <http://schema.org/TechArticle>.
+<https://www.w3.org/TR/vocab-dqv/> <http://schema.org/creator> _:b11_b122, _:b11_b123;
+    <http://schema.org/name> "Data on the Web Best Practices: Data Quality Vocabulary"@en;
+    <http://schema.org/publisher> _:b11_b124;
+    <http://schema.org/url> "https://www.w3.org/TR/vocab-dqv/"@en;
+    a <http://schema.org/TechArticle>.
+<https://www.w3.org/TR/vocab-org/> <http://schema.org/creator> _:b11_b153;
+    <http://schema.org/name> "The Organization Ontology"@en;
+    <http://schema.org/publisher> _:b11_b154;
+    <http://schema.org/url> "https://www.w3.org/TR/vocab-org/"@en;
+    a <http://schema.org/TechArticle>.
+<https://www.w3.org/TR/vocab-ssn/> <http://schema.org/creator> _:b11_b241, _:b11_b242, _:b11_b243, _:b11_b244, _:b11_b245, _:b11_b246;
+    <http://schema.org/name> "Semantic Sensor Network Ontology"@en;
+    <http://schema.org/publisher> _:b11_b247;
+    <http://schema.org/url> "https://www.w3.org/TR/vocab-ssn/"@en;
+    a <http://schema.org/TechArticle>.
+<https://www.w3.org/TR/void/> <http://schema.org/creator> _:b11_b100, _:b11_b97, _:b11_b98, _:b11_b99;
+    <http://schema.org/name> "Describing Linked Datasets with the VoID Vocabulary"@en;
+    <http://schema.org/publisher> _:b11_b101;
+    <http://schema.org/url> "https://www.w3.org/TR/void/"@en;
+    a <http://schema.org/TechArticle>.
+<https://www.w3.org/TR/wsdl20/> <http://schema.org/creator> _:b11_b192, _:b11_b193, _:b11_b194, _:b11_b195;
+    <http://schema.org/name> "Web Services Description Language (WSDL) Version 2.0 Part 1: Core Language"@en;
+    <http://schema.org/publisher> _:b11_b196;
+    <http://schema.org/url> "https://www.w3.org/TR/wsdl20/"@en;
+    a <http://schema.org/TechArticle>.
+<https://www.w3.org/TR/xmlschema11-2/> <http://schema.org/creator> _:b11_b40, _:b11_b41, _:b11_b42, _:b11_b43, _:b11_b44, _:b11_b45;
+    <http://schema.org/name> "W3C XML Schema Definition Language (XSD) 1.1 Part 2: Datatypes"@en;
+    <http://schema.org/publisher> _:b11_b46;
+    <http://schema.org/url> "https://www.w3.org/TR/xmlschema11-2/"@en;
+    a <http://schema.org/TechArticle>.
+<https://www.w3.org/TeamSubmission/2008/SUBM-n3-20080114/> <http://schema.org/creator> _:b11_b104, _:b11_b105;
+    <http://schema.org/name> "Notation3 (N3): A readable RDF syntax"@en;
+    <http://schema.org/publisher> _:b11_b106;
+    <http://schema.org/url> "https://www.w3.org/TeamSubmission/2008/SUBM-n3-20080114/"@en;
+    a <http://schema.org/TechArticle>.
+_:b11_b0 <http://schema.org/name> "DCMI Usage Board"@en.
+_:b11_b1 <http://schema.org/name> "DCMI"@en.
+_:b11_b10 <http://schema.org/name> "European Commission"@en.
+_:b11_b100 <http://schema.org/name> "Jun Zhao"@en.
+_:b11_b101 <http://schema.org/name> "W3C"@en.
+_:b11_b102 <http://schema.org/name> "Manu Sporny"@en.
+_:b11_b103 <http://schema.org/name> "W3C"@en.
+_:b11_b104 <http://schema.org/name> "Tim Berners-Lee"@en.
+_:b11_b105 <http://schema.org/name> "Dan Connolly"@en.
+_:b11_b106 <http://schema.org/name> "W3C"@en.
+_:b11_b107 <http://schema.org/name> "Eric Prud'hommeaux"@en.
+_:b11_b108 <http://schema.org/name> "Gavin Carothers"@en.
+_:b11_b109 <http://schema.org/name> "W3C"@en.
+_:b11_b11 <http://schema.org/name> "Renato Iannella"@en.
+_:b11_b110 <http://schema.org/name> "Manu Sporny"@en.
+_:b11_b111 <http://schema.org/name> "Gregg Kellogg"@en.
+_:b11_b112 <http://schema.org/name> "Markus Lanthaler"@en.
+_:b11_b113 <http://schema.org/name> "W3C"@en.
+_:b11_b114 <http://schema.org/name> "European Commission"@en.
+_:b11_b115 <http://schema.org/name> "Alasdair Gray"@en.
+_:b11_b116 <http://schema.org/name> "M. Scott Marshall"@en.
+_:b11_b117 <http://schema.org/name> "Michel Dumontier"@en.
+_:b11_b118 <http://schema.org/name> "W3C"@en.
+_:b11_b119 <http://schema.org/name> "Alejandra Gonzalez-Beltran"@en.
+_:b11_b12 <http://schema.org/name> "Michael Steidl"@en.
+_:b11_b120 <http://schema.org/name> "Philippe Rocca-Serra"@en.
+_:b11_b121 <http://schema.org/name> "NIH Big Data 2 Knowledge bioCADDIE and NIH Data Commons projects"@en.
+_:b11_b122 <http://schema.org/name> "Riccardo Albertoni"@en.
+_:b11_b123 <http://schema.org/name> "Antoine Isaac"@en.
+_:b11_b124 <http://schema.org/name> "W3C"@en.
+_:b11_b125 <http://schema.org/name> "Shadi Abou-Zahra"@en.
+_:b11_b126 <http://schema.org/name> "W3C"@en.
+_:b11_b127 <http://schema.org/name> "Robert Sanderson"@en.
+_:b11_b128 <http://schema.org/name> "Paolo Ciccarese"@en.
+_:b11_b129 <http://schema.org/name> "Benjamin Young"@en.
+_:b11_b13 <http://schema.org/name> "Stuart Myles"@en.
+_:b11_b130 <http://schema.org/name> "W3C"@en.
+_:b11_b131 <http://schema.org/name> "Richard Cyganiak"@en.
+_:b11_b132 <http://schema.org/name> "Dave Reynolds"@en.
+_:b11_b133 <http://schema.org/name> "W3C"@en.
+_:b11_b134 <http://schema.org/name> "XHTML 2 Working Group"@en.
+_:b11_b135 <http://schema.org/name> "W3C"@en.
+_:b11_b136 <http://schema.org/name> "Karen Coyle"@en.
+_:b11_b137 <http://schema.org/name> "Thomas Baker"@en.
+_:b11_b138 <http://schema.org/name> "DCMI"@en.
+_:b11_b139 <http://schema.org/name> "M. Duerst"@en.
+_:b11_b14 <http://schema.org/name> "Víctor Rodríguez-Doncel"@en.
+_:b11_b140 <http://schema.org/name> "M. Suignard"@en.
+_:b11_b141 <http://schema.org/name> "IETF"@en.
+_:b11_b142 <http://schema.org/name> "Guus Schreiber"@en.
+_:b11_b143 <http://schema.org/name> "Yves Raimond"@en.
+_:b11_b144 <http://schema.org/name> "W3C"@en.
+_:b11_b145 <http://schema.org/name> "Leigh Dodds"@en.
+_:b11_b146 <http://schema.org/name> "Ian Davis"@en.
+_:b11_b147 <http://schema.org/name> "ISO/TC 211"@en.
+_:b11_b148 <http://schema.org/name> "ISO"@en.
+_:b11_b149 <http://schema.org/name> "DataCite Metadata Working Group"@en.
+_:b11_b15 <http://schema.org/name> "W3C"@en.
+_:b11_b150 <http://schema.org/name> "DataCite e.V."@en.
+_:b11_b151 <http://schema.org/name> "Jessika Rücknagel"@en.
+_:b11_b152 <http://schema.org/name> "GFZ Potsdam"@en.
+_:b11_b153 <http://schema.org/name> "Dave Reynolds"@en.
+_:b11_b154 <http://schema.org/name> "W3C"@en.
+_:b11_b155 <http://schema.org/name> "W3C"@en.
+_:b11_b156 <http://schema.org/name> "A. Phillips, Ed."@en.
+_:b11_b157 <http://schema.org/name> "M. Davis, Ed."@en.
+_:b11_b158 <http://schema.org/name> "IETF"@en.
+_:b11_b159 <http://schema.org/name> "Steven Harris"@en.
+_:b11_b16 <http://schema.org/name> "Boris Motik"@en.
+_:b11_b160 <http://schema.org/name> "Andy Seaborne"@en.
+_:b11_b161 <http://schema.org/name> "W3C"@en.
+_:b11_b162 <http://schema.org/name> "Holger Knublauch"@en.
+_:b11_b163 <http://schema.org/name> "Dimitris Kontokostas"@en.
+_:b11_b164 <http://schema.org/name> "W3C"@en.
+_:b11_b165 <http://schema.org/name> "Shape Expressions W3C Community Group"@en.
+_:b11_b166 <http://schema.org/name> "Edd Wilder-James"@en.
+_:b11_b167 <http://schema.org/name> "European Commission"@en.
+_:b11_b168 <http://schema.org/name> "AgID & Team Digitale"@en.
+_:b11_b169 <http://schema.org/name> "UNIDATA"@en.
+_:b11_b17 <http://schema.org/name> "Peter Patel-Schneider"@en.
+_:b11_b170 <http://schema.org/name> "European Commission"@en.
+_:b11_b171 <http://schema.org/name> "Darrell Miller"@en.
+_:b11_b172 <http://schema.org/name> "Jason Harmon"@en.
+_:b11_b173 <http://schema.org/name> "Jeremy Whitlock"@en.
+_:b11_b174 <http://schema.org/name> "Marsh Gardiner"@en.
+_:b11_b175 <http://schema.org/name> "Mike Ralphson"@en.
+_:b11_b176 <http://schema.org/name> "Ron Ratovsky"@en.
+_:b11_b177 <http://schema.org/name> "Tony Tam"@en.
+_:b11_b178 <http://schema.org/name> "Uri Sarid"@en.
+_:b11_b179 <http://schema.org/name> "OpenAPI Initiative"@en.
+_:b11_b18 <http://schema.org/name> "Bijan Parsia"@en.
+_:b11_b180 <http://schema.org/name> "Panagiotis (Peter) A. Vretanos"@en.
+_:b11_b181 <http://schema.org/name> "OGC"@en.
+_:b11_b182 <http://schema.org/name> "ISO/TC 211"@en.
+_:b11_b183 <http://schema.org/name> "ISO"@en.
+_:b11_b184 <http://schema.org/name> "Jeff de la Beaujardiere"@en.
+_:b11_b185 <http://schema.org/name> "OGC"@en.
+_:b11_b186 <http://schema.org/name> "ISO/TC 211"@en.
+_:b11_b187 <http://schema.org/name> "ISO"@en.
+_:b11_b188 <http://schema.org/name> "Gregory Williams"@en.
+_:b11_b189 <http://schema.org/name> "W3C"@en.
+_:b11_b19 <http://schema.org/name> "W3C"@en.
+_:b11_b190 <http://schema.org/name> "DeWitt Clinton"@en.
+_:b11_b191 <http://schema.org/name> "OpenSearch"@en.
+_:b11_b192 <http://schema.org/name> "Roberto Chinnici"@en.
+_:b11_b193 <http://schema.org/name> "Jean-Jacques Moreau"@en.
+_:b11_b194 <http://schema.org/name> "Arthur Ryman"@en.
+_:b11_b195 <http://schema.org/name> "Sanjiva Weerawarana"@en.
+_:b11_b196 <http://schema.org/name> "W3C"@en.
+_:b11_b197 <http://schema.org/name> "Markus Lanthaler"@en.
+_:b11_b198 <http://schema.org/name> "Hydra W3C Community Group"@en.
+_:b11_b199 <http://schema.org/name> "ISO/TC 211"@en.
+_:b11_b2 <http://schema.org/name> "Fadi Maali"@en.
+_:b11_b20 <http://schema.org/name> "Timothy Lebo"@en.
+_:b11_b200 <http://schema.org/name> "ISO"@en.
+_:b11_b201 <http://schema.org/name> "IANA"@en.
+_:b11_b202 <http://schema.org/name> "Payam Barnaghi"@en.
+_:b11_b203 <http://schema.org/name> "Jeremy Tandy"@en.
+_:b11_b204 <http://schema.org/name> "Linda van den Brink"@en.
+_:b11_b205 <http://schema.org/name> "Timo Homburg"@en.
+_:b11_b206 <http://schema.org/name> "W3C"@en.
+_:b11_b207 <http://schema.org/name> "ISO/TC 46/SC 9"@en.
+_:b11_b208 <http://schema.org/name> "ISO"@en.
+_:b11_b209 <http://schema.org/name> "Richard Cyganiak"@en.
+_:b11_b21 <http://schema.org/name> "Satya Sahoo"@en.
+_:b11_b210 <http://schema.org/name> "David Wood"@en.
+_:b11_b211 <http://schema.org/name> "Markus Lanthaler"@en.
+_:b11_b212 <http://schema.org/name> "W3C"@en.
+_:b11_b213 <http://schema.org/name> "T. Berners-Lee"@en.
+_:b11_b214 <http://schema.org/name> "R. Fielding"@en.
+_:b11_b215 <http://schema.org/name> "L. Masinter"@en.
+_:b11_b216 <http://schema.org/name> "IETF"@en.
+_:b11_b217 <http://schema.org/name> "IANA"@en.
+_:b11_b218 <http://schema.org/name> "Publications Office of the European Union"@en.
+_:b11_b219 <http://schema.org/name> "Leigh Dodds"@en.
+_:b11_b22 <http://schema.org/name> "Deborah McGuinness"@en.
+_:b11_b220 <http://schema.org/name> "ODI"@en.
+_:b11_b221 <http://schema.org/name> "ISO/TC 211"@en.
+_:b11_b222 <http://schema.org/name> "ISO"@en.
+_:b11_b223 <http://schema.org/name> "European Commission"@en.
+_:b11_b224 <http://schema.org/name> "Publications Office of the European Union"@en.
+_:b11_b225 <http://schema.org/name> "Publications Office of the European Union"@en.
+_:b11_b226 <http://schema.org/name> "UK Government Linked Data Working Group"@en.
+_:b11_b227 <http://schema.org/name> "Amrapali Zaveri"@en.
+_:b11_b228 <http://schema.org/name> "IOS Press"@en.
+_:b11_b229 <http://schema.org/name> "Lee Feigenbaum"@en.
+_:b11_b23 <http://schema.org/name> "W3C"@en.
+_:b11_b230 <http://schema.org/name> "Gregory Williams"@en.
+_:b11_b231 <http://schema.org/name> "Kendall Clark"@en.
+_:b11_b232 <http://schema.org/name> "Elias Torres"@en.
+_:b11_b233 <http://schema.org/name> "W3C"@en.
+_:b11_b234 <http://schema.org/name> "Douglas Nebert"@en.
+_:b11_b235 <http://schema.org/name> "Uwe Voges"@en.
+_:b11_b236 <http://schema.org/name> "Lorenzo Bigagli"@en.
+_:b11_b237 <http://schema.org/name> "OGC"@en.
+_:b11_b238 <http://schema.org/name> "European Commission"@en.
+_:b11_b239 <http://schema.org/name> "Mark D. Wilkinson"@en.
+_:b11_b24 <http://schema.org/name> "Fabien Gandon"@en.
+_:b11_b240 <http://schema.org/name> "Nature"@en.
+_:b11_b241 <http://schema.org/name> "Armin Haller"@en.
+_:b11_b242 <http://schema.org/name> "Krzysztof Janowicz"@en.
+_:b11_b243 <http://schema.org/name> "Simon Cox"@en.
+_:b11_b244 <http://schema.org/name> "Danh Le Phuoc"@en.
+_:b11_b245 <http://schema.org/name> "Kerry Taylor"@en.
+_:b11_b246 <http://schema.org/name> "Maxime Lefrançois"@en.
+_:b11_b247 <http://schema.org/name> "W3C"@en.
+_:b11_b248 <http://schema.org/name> "European Commission"@en.
+_:b11_b249 <http://schema.org/name> "Matthias Palmér"@en.
+_:b11_b25 <http://schema.org/name> "Guus Schreiber"@en.
+_:b11_b250 <http://schema.org/name> "Simon Cox"@en.
+_:b11_b251 <http://schema.org/name> "Andrea Perego"@en.
+_:b11_b252 <http://schema.org/name> "Alejandra Gonzalez Beltran"@en.
+_:b11_b253 <http://schema.org/name> "Peter Winstanley"@en.
+_:b11_b254 <http://schema.org/name> "Riccardo Albertoni"@en.
+_:b11_b255 <http://schema.org/name> "David Browning"@en.
+_:b11_b256 <http://schema.org/name> "W3C"@en.
+_:b11_b257 <http://schema.org/name> "Riccardo Albertoni"@en.
+_:b11_b258 <http://schema.org/name> "David Browning"@en.
+_:b11_b259 <http://schema.org/name> "Simon Cox"@en.
+_:b11_b26 <http://schema.org/name> "W3C"@en.
+_:b11_b260 <http://schema.org/name> "Alejandra Gonzalez Beltran"@en.
+_:b11_b261 <http://schema.org/name> "Andrea Perego"@en.
+_:b11_b262 <http://schema.org/name> "Peter Winstanley"@en.
+_:b11_b263 <http://schema.org/name> "W3C"@en.
+_:b11_b264 <http://schema.org/name> "Riccardo Albertoni"@en.
+_:b11_b265 <http://schema.org/name> "David Browning"@en.
+_:b11_b266 <http://schema.org/name> "Simon Cox"@en.
+_:b11_b267 <http://schema.org/name> "Alejandra Gonzalez Beltran"@en.
+_:b11_b268 <http://schema.org/name> "Andrea Perego"@en.
+_:b11_b269 <http://schema.org/name> "Peter Winstanley"@en.
+_:b11_b27 <http://schema.org/name> "Dan Brickley"@en.
+_:b11_b270 <http://schema.org/name> "W3C"@en.
+_:b11_b271 <http://schema.org/name> "Riccardo Albertoni"@en.
+_:b11_b272 <http://schema.org/name> "David Browning"@en.
+_:b11_b273 <http://schema.org/name> "Simon Cox"@en.
+_:b11_b274 <http://schema.org/name> "Alejandra Gonzalez Beltran"@en.
+_:b11_b275 <http://schema.org/name> "Andrea Perego"@en.
+_:b11_b276 <http://schema.org/name> "Peter Winstanley"@en.
+_:b11_b277 <http://schema.org/name> "W3C"@en.
+_:b11_b278 <http://schema.org/name> "Riccardo Albertoni"@en.
+_:b11_b279 <http://schema.org/name> "David Browning"@en.
+_:b11_b28 <http://schema.org/name> "Ramanathan Guha"@en.
+_:b11_b280 <http://schema.org/name> "Simon Cox"@en.
+_:b11_b281 <http://schema.org/name> "Alejandra Gonzalez Beltran"@en.
+_:b11_b282 <http://schema.org/name> "Andrea Perego"@en.
+_:b11_b283 <http://schema.org/name> "Peter Winstanley"@en.
+_:b11_b284 <http://schema.org/name> "W3C"@en.
+_:b11_b285 <http://schema.org/name> "Dan Brickley"@en.
+_:b11_b286 <http://schema.org/name> "W3C Semantic Web Interest Group"@en.
+_:b11_b287 <http://schema.org/name> "Riccardo Albertoni"@en.
+_:b11_b288 <http://schema.org/name> "David Browning"@en.
+_:b11_b289 <http://schema.org/name> "Simon Cox"@en.
+_:b11_b29 <http://schema.org/name> "W3C"@en.
+_:b11_b290 <http://schema.org/name> "Alejandra Gonzalez Beltran"@en.
+_:b11_b291 <http://schema.org/name> "Andrea Perego"@en.
+_:b11_b292 <http://schema.org/name> "Peter Winstanley"@en.
+_:b11_b293 <http://schema.org/name> "W3C"@en.
+_:b11_b294 <http://schema.org/name> "World Wide Web Consortium"@en;
+    <http://schema.org/url> "https://www.w3.org/"@en.
+_:b11_b295 <http://schema.org/name> "Riccardo Albertoni"@en;
+    <http://schema.org/url> "https://imati.cnr.it/mypage.php?idk=PG-62"@en;
+    <http://schema.org/worksFor> _:b11_b296;
+    a <http://schema.org/Person>.
+_:b11_b296 <http://schema.org/name> "Invited Expert / CNR - Consiglio Nazionale delle Ricerche, Italy"@en;
+    <http://schema.org/url> "https://www.cnr.it/"@en.
+_:b11_b297 <http://schema.org/name> "David Browning"@en;
+    <http://schema.org/worksFor> _:b11_b298;
+    a <http://schema.org/Person>.
+_:b11_b298 <http://schema.org/name> "Invited Expert"@en.
+_:b11_b299 <http://schema.org/name> "Simon J D Cox"@en;
+    <http://schema.org/url> "https://orcid.org/0000-0002-3884-3420"@en;
+    <http://schema.org/worksFor> _:b11_b300;
+    a <http://schema.org/Person>.
+_:b11_b3 <http://schema.org/name> "John Erickson"@en.
+_:b11_b30 <http://schema.org/name> "Alistair Miles"@en.
+_:b11_b300 <http://schema.org/name> "Invited Expert"@en.
+_:b11_b301 <http://schema.org/name> "Alejandra Gonzalez Beltran"@en;
+    <http://schema.org/url> "https://www.scd.stfc.ac.uk/Pages/Alejandra-Gonzalez-Beltran.aspx"@en;
+    <http://schema.org/worksFor> _:b11_b302;
+    a <http://schema.org/Person>.
+_:b11_b302 <http://schema.org/name> "Invited Expert / Scientific Computing Department, Science and Technology Facilities Council, UK"@en;
+    <http://schema.org/url> "https://stfc.ukri.org/"@en.
+_:b11_b303 <http://schema.org/name> "Andrea Perego"@en;
+    <http://schema.org/worksFor> _:b11_b304;
+    a <http://schema.org/Person>.
+_:b11_b304 <http://schema.org/name> "Invited Expert"@en.
+_:b11_b305 <http://schema.org/name> "Peter Winstanley"@en;
+    <http://schema.org/worksFor> _:b11_b306;
+    a <http://schema.org/Person>.
+_:b11_b306 <http://schema.org/name> "Invited Expert"@en.
+_:b11_b31 <http://schema.org/name> "Sean Bechhofer"@en.
+_:b11_b32 <http://schema.org/name> "W3C"@en.
+_:b11_b33 <http://schema.org/name> "SPDX"@en.
+_:b11_b34 <http://schema.org/name> "Simon Cox"@en.
+_:b11_b35 <http://schema.org/name> "Chris Little"@en.
+_:b11_b36 <http://schema.org/name> "W3C"@en.
+_:b11_b37 <http://schema.org/name> "Renato Iannella"@en.
+_:b11_b38 <http://schema.org/name> "James McKinney"@en.
+_:b11_b39 <http://schema.org/name> "W3C"@en.
+_:b11_b4 <http://schema.org/name> "W3C"@en.
+_:b11_b40 <http://schema.org/name> "David Peterson"@en.
+_:b11_b41 <http://schema.org/name> "Sandy Gao"@en.
+_:b11_b42 <http://schema.org/name> "Ashok Malhotra"@en.
+_:b11_b43 <http://schema.org/name> "Michael Sperberg-McQueen"@en.
+_:b11_b44 <http://schema.org/name> "Henry Thompson"@en.
+_:b11_b45 <http://schema.org/name> "Paul V. Biron"@en.
+_:b11_b46 <http://schema.org/name> "W3C"@en.
+_:b11_b47 <http://schema.org/name> "W3C OWL Working Group"@en.
+_:b11_b48 <http://schema.org/name> "W3C"@en.
+_:b11_b49 <http://schema.org/name> "DCMI"@en.
+_:b11_b5 <http://schema.org/name> "Dan Brickley"@en.
+_:b11_b50 <http://schema.org/name> "Renato Iannella"@en.
+_:b11_b51 <http://schema.org/name> "Serena Villata"@en.
+_:b11_b52 <http://schema.org/name> "W3C"@en.
+_:b11_b53 <http://schema.org/name> "Bernadette Farias Loscio"@en.
+_:b11_b54 <http://schema.org/name> "Caroline Burle"@en.
+_:b11_b55 <http://schema.org/name> "Newton Calegari"@en.
+_:b11_b56 <http://schema.org/name> "W3C"@en.
+_:b11_b57 <http://schema.org/name> "IANA"@en.
+_:b11_b58 <http://schema.org/name> "Nicholas J. Car"@en.
+_:b11_b59 <http://schema.org/name> "Timo Homburg"@en.
+_:b11_b6 <http://schema.org/name> "Libby Miller"@en.
+_:b11_b60 <http://schema.org/name> "Matthew Perry"@en.
+_:b11_b61 <http://schema.org/name> "Frans Knibbe"@en.
+_:b11_b62 <http://schema.org/name> "Simon J.D. Cox"@en.
+_:b11_b63 <http://schema.org/name> "Joseph Abhayaratna"@en.
+_:b11_b64 <http://schema.org/name> "Mathias Bonduel"@en.
+_:b11_b65 <http://schema.org/name> "Paul J. Cripps"@en.
+_:b11_b66 <http://schema.org/name> "Krzysztof Janowicz"@en.
+_:b11_b67 <http://schema.org/name> "OGC"@en.
+_:b11_b68 <http://schema.org/name> "Michael Cooper"@en.
+_:b11_b69 <http://schema.org/name> "Andrew Kirkpatrick"@en.
+_:b11_b7 <http://schema.org/name> "FOAF project"@en.
+_:b11_b70 <http://schema.org/name> "Joshue O'Connor"@en.
+_:b11_b71 <http://schema.org/name> "W3C"@en.
+_:b11_b72 <http://schema.org/name> "Paolo Ciccarese"@en.
+_:b11_b73 <http://schema.org/name> "Stian Soiland-Reyes"@en.
+_:b11_b74 <http://schema.org/name> "Mind Informatics"@en.
+_:b11_b75 <http://schema.org/name> "S. Bradner"@en.
+_:b11_b76 <http://schema.org/name> "IETF"@en.
+_:b11_b77 <http://schema.org/name> "B. Leiba"@en.
+_:b11_b78 <http://schema.org/name> "IETF"@en.
+_:b11_b79 <http://schema.org/name> "Phil Archer"@en.
+_:b11_b8 <http://schema.org/name> "Andrea Perego"@en.
+_:b11_b80 <http://schema.org/name> "Gofran Shukair"@en.
+_:b11_b81 <http://schema.org/name> "W3C"@en.
+_:b11_b82 <http://schema.org/name> "Riccardo Albertoni"@en.
+_:b11_b83 <http://schema.org/name> "David Browning"@en.
+_:b11_b84 <http://schema.org/name> "Simon Cox"@en.
+_:b11_b85 <http://schema.org/name> "Alejandra Gonzalez Beltran"@en.
+_:b11_b86 <http://schema.org/name> "Andrea Perego"@en.
+_:b11_b87 <http://schema.org/name> "Peter Winstanley"@en.
+_:b11_b88 <http://schema.org/name> "W3C"@en.
+_:b11_b89 <http://schema.org/name> "Fadi Maali"@en.
+_:b11_b9 <http://schema.org/name> "Michael Lutz"@en.
+_:b11_b90 <http://schema.org/name> "John Erickson"@en.
+_:b11_b91 <http://schema.org/name> "W3C"@en.
+_:b11_b92 <http://schema.org/name> "Jaroslav Pullmann"@en.
+_:b11_b93 <http://schema.org/name> "Rob Atkinson"@en.
+_:b11_b94 <http://schema.org/name> "Antoine Isaac"@en.
+_:b11_b95 <http://schema.org/name> "Ixchel Faniel"@en.
+_:b11_b96 <http://schema.org/name> "W3C"@en.
+_:b11_b97 <http://schema.org/name> "Keith Alexander"@en.
+_:b11_b98 <http://schema.org/name> "Richard Cyganiak"@en.
+_:b11_b99 <http://schema.org/name> "Michael Hausenblas"@en.
+_:b12_b0 <http://schema.org/about> "RO-Crate is a community effort to establish a lightweight approach to packaging research data with their metadata. It is based on schema.org annotations in JSON-LD, and aims to make best-practice in formal metadata description accessible and practical for use in a wider variety of situations, from an individual researcher working with a folder of data, to large data-intensive computational research environments.";
+    <http://schema.org/name> "Research Object Crate (RO-Crate)";
+    <http://schema.org/url> "https://www.researchobject.org";
+    a <http://schema.org/WebSite>.

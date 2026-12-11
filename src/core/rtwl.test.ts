@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { Parser } from 'n3';
 import { renderLinkRelationsRtwlTurtle } from './rtwl';
-import { relationToRtwlQuads } from './rtwl-quads';
+import { relationToRtwlQuads, relationsToProvLinksetQuads } from './rtwl-quads';
 import { RTWL_NS } from './constants';
 import type { LinkRelationObservation } from './types';
 
@@ -78,5 +78,36 @@ describe('rtwl: Web Linking RDF Mapper', () => {
 
   test('returns empty string for empty relation list', () => {
     expect(renderLinkRelationsRtwlTurtle([])).toBe('');
+  });
+
+  test('renders named urn:uuid rtwl:WebLink prov:Entity and rtwl:Linkset when includeProvenance is true', () => {
+    const observations: LinkRelationObservation[] = [
+      {
+        id: 'urn:uuid:11111111-1111-4111-8111-111111111111',
+        anchor: 'https://example.org/resource',
+        rel: 'describedby',
+        href: 'https://example.org/meta.ttl',
+        activityId: '22222222-2222-4222-8222-222222222222',
+        origin: { type: 'link-header', sourceUri: 'https://example.org/resource' },
+        style: 'declared',
+      },
+    ];
+
+    const ttl = renderLinkRelationsRtwlTurtle(observations, { includeProvenance: true });
+    expect(ttl).toContain('@prefix prov: <http://www.w3.org/ns/prov#> .');
+    expect(ttl).toContain('<urn:uuid:11111111-1111-4111-8111-111111111111> a rtwl:WebLink, prov:Entity ;');
+    expect(ttl).toContain('prov:wasGeneratedBy <urn:uuid:22222222-2222-4222-8222-222222222222>');
+    expect(ttl).toContain('prov:wasDerivedFrom <https://example.org/resource>');
+    expect(ttl).toContain('a rtwl:Linkset, prov:Entity, prov:Collection ;');
+    expect(ttl).toContain('rtwl:link <urn:uuid:11111111-1111-4111-8111-111111111111>');
+    expect(ttl).toContain('prov:hadMember <urn:uuid:11111111-1111-4111-8111-111111111111>');
+
+    const quadsFromTtl = new Parser().parse(ttl);
+    expect(quadsFromTtl.length).toBeGreaterThanOrEqual(12);
+
+    const linkQuads = relationToRtwlQuads(observations[0], { includeProvenance: true });
+    const linksetQuads = relationsToProvLinksetQuads(observations);
+    expect(linkQuads.some((q) => q.subject.value === 'urn:uuid:11111111-1111-4111-8111-111111111111')).toBe(true);
+    expect(linksetQuads.some((q) => q.predicate.value === 'http://www.w3.org/ns/prov#hadMember')).toBe(true);
   });
 });

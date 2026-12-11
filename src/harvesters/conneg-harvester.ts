@@ -1,14 +1,19 @@
 import type { ExtractedRDF } from '../core/types';
 import { addObservedLink, type HarvesterContext } from './types';
-import { RDF_ACCEPT, RDF_MIMES, DEFAULT_USER_AGENT, RT_PATTERNS } from '../core/constants';
+import { RDF_ACCEPT, RDF_MIMES, DEFAULT_USER_AGENT, WRX_STRATEGIES } from '../core/constants';
 import { logger } from '../core/logger';
 import { baseMime, isRDFMime } from '../core/utils';
 
-const CONNEG_PLAN_URI = RT_PATTERNS.P03;
+const CONNEG_PLAN_URI = WRX_STRATEGIES.STEP_1_CONNEG.uri;
+const CONNEG_PLAN_LABEL = WRX_STRATEGIES.STEP_1_CONNEG.label;
 
 export async function harvestConneg(ctx: HarvesterContext): Promise<ExtractedRDF[]> {
   const hits: ExtractedRDF[] = [];
-  const actId = ctx.tracker.startActivity('Direct Content Negotiation (RT-P03)', CONNEG_PLAN_URI);
+  const actId = ctx.tracker.startActivity(CONNEG_PLAN_LABEL, CONNEG_PLAN_URI, CONNEG_PLAN_LABEL);
+  if (ctx.lastActivityId) {
+    ctx.tracker.recordInformedBy(actId, ctx.lastActivityId);
+  }
+  ctx.lastActivityId = actId;
   ctx.tracker.recordUsage(actId, ctx.targetUri);
 
   try {
@@ -35,6 +40,7 @@ export async function harvestConneg(ctx: HarvesterContext): Promise<ExtractedRDF
               href: res.url,
               style: 'transport',
               origin: { type: 'transport', sourceUri: ctx.targetUri },
+              activityId: actId,
             });
           }
 
@@ -89,6 +95,7 @@ export async function harvestConneg(ctx: HarvesterContext): Promise<ExtractedRDF
           href: res.url,
           style: 'transport',
           origin: { type: 'transport', sourceUri: ctx.targetUri },
+          activityId: actId,
         });
       }
 

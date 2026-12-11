@@ -1,6 +1,6 @@
 import type { ExtractedRDF, LinkRelationOption } from '../core/types';
 import { addObservedLink, type HarvesterContext } from './types';
-import { RDF_ACCEPT, DEFAULT_USER_AGENT, RT_PATTERNS } from '../core/constants';
+import { RDF_ACCEPT, DEFAULT_USER_AGENT, WRX_STRATEGIES } from '../core/constants';
 import { logger } from '../core/logger';
 import { baseMime, isRDFMime, isLinksetMime } from '../core/utils';
 import { resolveRdfFormat } from '../core/mime';
@@ -17,10 +17,8 @@ import {
   type LinksetEntry,
 } from '../parsers/rfc9264-linkset';
 
-const RFC8288_PLAN_URI = RT_PATTERNS.P01;
-const RFC9264_PLAN_URI = RT_PATTERNS.P03;
-const RT_P04_PLAN_URI = RT_PATTERNS.P04;
-const RT_P08_PLAN_URI = RT_PATTERNS.P08;
+const STEP_2_PLAN_URI = WRX_STRATEGIES.STEP_2_LINK_HEADER.uri;
+const STEP_2_PLAN_LABEL = WRX_STRATEGIES.STEP_2_LINK_HEADER.label;
 
 const DEFAULT_MAX_LINKSET_DEPTH = 3;
 const DEFAULT_MAX_LINKSETS = 15;
@@ -43,12 +41,14 @@ function recordParsedWebLinks(
   defaultAnchor: string,
   originType: 'link-header' | 'linkset',
   sourceUri: string,
-  ctx: HarvesterContext
-): void {
+  ctx: HarvesterContext,
+  activityId: string
+): Map<string, string> {
+  const idsByHref = new Map<string, string>();
   for (const link of links) {
     const opts = buildLinkOptions(link);
     for (const relToken of link.rel) {
-      addObservedLink(ctx, {
+      const obs = addObservedLink(ctx, {
         anchor: link.anchor || defaultAnchor,
         rel: relToken,
         href: link.uri,
@@ -58,20 +58,30 @@ function recordParsedWebLinks(
         options: opts,
         style: 'declared',
         origin: { type: originType, sourceUri },
+        activityId,
       });
+      if (obs?.id) {
+        if (!idsByHref.has(link.uri)) {
+          idsByHref.set(link.uri, obs.id);
+        }
+        idsByHref.set(`${relToken}::${link.uri}`, obs.id);
+      }
     }
   }
+  return idsByHref;
 }
 
 function recordLinksetEntries(
   entries: LinksetEntry[],
   sourceUri: string,
-  ctx: HarvesterContext
-): void {
+  ctx: HarvesterContext,
+  activityId: string
+): Map<string, string> {
+  const idsByHref = new Map<string, string>();
   for (const entry of entries) {
     const opts = buildLinkOptions(entry);
     for (const relToken of entry.rel) {
-      addObservedLink(ctx, {
+      const obs = addObservedLink(ctx, {
         anchor: entry.anchor || sourceUri,
         rel: relToken,
         href: entry.href,
@@ -81,9 +91,17 @@ function recordLinksetEntries(
         options: opts,
         style: 'declared',
         origin: { type: 'linkset', sourceUri },
+        activityId,
       });
+      if (obs?.id) {
+        if (!idsByHref.has(entry.href)) {
+          idsByHref.set(entry.href, obs.id);
+        }
+        idsByHref.set(`${relToken}::${entry.href}`, obs.id);
+      }
     }
   }
+  return idsByHref;
 }
 
 function looksLikeChildLinkset(entry: LinksetEntry): boolean {
@@ -106,7 +124,8 @@ async function fetchMetadataTarget(
   planUri: string,
   derivedFromUri: string,
   sourceLabel: string,
-  declaredType?: string
+  declaredType?: string,
+  triggerLinkId?: string
 ): Promise<ExtractedRDF | null> {
   const visitedKey = `${targetUrl}#rdf:${declaredType || ''}`;
   if (ctx.visitedUrls.has(visitedKey)) return null;
@@ -142,7 +161,17 @@ async function fetchMetadataTarget(
       const outputUri = `${ctx.targetUri}#metadata`;
 
       ctx.tracker.recordDerivation(targetUrl, derivedFromUri, actId, planUri);
-      ctx.tracker.recordOutput(outputUri, body, actId, planUri, targetUrl);
+      if (triggerLinkId) {
+        ctx.tracker.recordDerivation(targetUrl, triggerLinkId, actId, planUri);
+      }
+      ctx.tracker.recordOutput(
+        outputUri,
+        body,
+        actId,
+        planUri,
+        targetUrl,
+        triggerLinkId ? [triggerLinkId] : []
+      );
 
       return {
         uri: ctx.targetUri,
@@ -193,14 +222,15 @@ export async function harvestLinksetRecursive(
   ctx.visitedUrls.add(visitedKey);
   state.count += 1;
 
-  const planUri = depth > 0 ? RT_P08_PLAN_URI : RFC9264_PLAN_URI;
+  const planUri = STEP_2_PLAN_URI;
   const actLabel =
     depth > 0
-      ? `RT-P08 Split Linkset Fragment (depth ${depth})`
-      : 'RFC 9264 Linkset Resolution';
-  const linksetActId = ctx.tracker.startActivity(actLabel, planUri);
+      ? `Step 2: Split Linkset Fragment (depth ${depth})`
+      : 'Step 2: RFC 9264 Linkset Resolution';
+  const linksetActId = ctx.tracker.startActivity(actLabel, planUri, STEP_2_PLAN_LABEL);
   ctx.tracker.recordUsage(linksetActId, linksetUrl);
   ctx.tracker.recordInformedBy(linksetActId, parentActId);
+  ctx.lastActivityId = linksetActId;
   if (linksetUrl !== ctx.targetUri) {
     ctx.tracker.recordDerivation(linksetUrl, ctx.targetUri, linksetActId, planUri);
   }
@@ -243,19 +273,23 @@ export async function harvestLinksetRecursive(
     const matched = filterLinksetForTarget(entries, ctx.targetUri, ctx.conceptualUri);
     const activeEntries = matched.length > 0 ? matched : entries;
 
-    // Record all entries in exhaustive mode (to capture RT-P03/P04/P08 webmap topology),
+    // Record all entries in exhaustive mode (to capture webmap topology),
     // or matched + structural entries in single-hit mode.
+    let linksetLinkIds: Map<string, string>;
     if (ctx.all) {
-      recordLinksetEntries(entries, linksetUrl, ctx);
+      linksetLinkIds = recordLinksetEntries(entries, linksetUrl, ctx, linksetActId);
     } else {
-      recordLinksetEntries(activeEntries, linksetUrl, ctx);
+      linksetLinkIds = recordLinksetEntries(activeEntries, linksetUrl, ctx, linksetActId);
       const structuralEntries = entries.filter(
         (e) =>
           (e.rel.includes('item') || e.rel.includes('collection')) &&
           !activeEntries.includes(e)
       );
       if (structuralEntries.length > 0) {
-        recordLinksetEntries(structuralEntries, linksetUrl, ctx);
+        const extraIds = recordLinksetEntries(structuralEntries, linksetUrl, ctx, linksetActId);
+        for (const [k, v] of extraIds) {
+          if (!linksetLinkIds.has(k)) linksetLinkIds.set(k, v);
+        }
       }
     }
 
@@ -291,7 +325,8 @@ export async function harvestLinksetRecursive(
           planUri,
           linksetUrl,
           'linkset',
-          item.type
+          item.type,
+          linksetLinkIds.get(item.href)
         );
         if (hit) hits.push(hit);
       }
@@ -316,14 +351,16 @@ export async function harvestLinksetRecursive(
 export async function tryCiteAsFallback(
   citeAsUris: string[],
   ctx: HarvesterContext,
-  parentActId: string
+  parentActId: string,
+  citeAsLinkIds?: Map<string, string>
 ): Promise<ExtractedRDF[]> {
   const hits: ExtractedRDF[] = [];
   const uniquePids = Array.from(new Set(citeAsUris.map((u) => u.trim()).filter(Boolean)));
   if (uniquePids.length === 0) return hits;
 
-  const citeActId = ctx.tracker.startActivity('RT-P04 Cite-As PID Fallback', RT_P04_PLAN_URI);
+  const citeActId = ctx.tracker.startActivity('Step 2: Cite-As PID Fallback', STEP_2_PLAN_URI, STEP_2_PLAN_LABEL);
   ctx.tracker.recordInformedBy(citeActId, parentActId);
+  ctx.lastActivityId = citeActId;
 
   try {
     for (const pidUri of uniquePids) {
@@ -331,11 +368,15 @@ export async function tryCiteAsFallback(
       if (ctx.visitedUrls.has(visitedKey)) continue;
       ctx.visitedUrls.add(visitedKey);
 
+      const citeLinkId = citeAsLinkIds?.get(`cite-as::${pidUri}`) ?? citeAsLinkIds?.get(pidUri);
       ctx.tracker.recordUsage(citeActId, pidUri);
-      ctx.tracker.recordDerivation(pidUri, ctx.targetUri, citeActId, RT_P04_PLAN_URI);
+      ctx.tracker.recordDerivation(pidUri, ctx.targetUri, citeActId, STEP_2_PLAN_URI);
+      if (citeLinkId) {
+        ctx.tracker.recordDerivation(pidUri, citeLinkId, citeActId, STEP_2_PLAN_URI);
+      }
 
       try {
-        logger.info({ url: pidUri, pattern: 'RT-P04', stage: 2 }, 'Stage 2 (RT-P04): Dereferencing cite-as PID %s', pidUri);
+        logger.info({ url: pidUri, stage: 2 }, 'Stage 2: Dereferencing cite-as PID %s', pidUri);
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), ctx.timeout);
         const res = await fetch(pidUri, {
@@ -354,6 +395,7 @@ export async function tryCiteAsFallback(
             href: res.url,
             style: 'transport',
             origin: { type: 'transport', sourceUri: pidUri },
+            activityId: citeActId,
           });
         }
 
@@ -366,7 +408,14 @@ export async function tryCiteAsFallback(
 
         if ((isRDFMime(mime) || format) && body.trim().length > 0) {
           const finalFormat = format || mime;
-          ctx.tracker.recordOutput(`${ctx.targetUri}#metadata-citeas`, body, citeActId, RT_P04_PLAN_URI, pidUri);
+          ctx.tracker.recordOutput(
+            `${ctx.targetUri}#metadata-citeas`,
+            body,
+            citeActId,
+            STEP_2_PLAN_URI,
+            pidUri,
+            citeLinkId ? [citeLinkId] : []
+          );
           hits.push({
             uri: ctx.targetUri,
             url: res.url || pidUri,
@@ -380,16 +429,24 @@ export async function tryCiteAsFallback(
 
         if (linkHdr) {
           const pidLinks = parseRfc8288LinkHeader(linkHdr, res.url || pidUri);
-          recordParsedWebLinks(pidLinks, res.url || pidUri, 'link-header', pidUri, ctx);
+          const pidLinkIds = recordParsedWebLinks(
+            pidLinks,
+            res.url || pidUri,
+            'link-header',
+            pidUri,
+            ctx,
+            citeActId
+          );
           for (const d of findLinkRelations(pidLinks, 'describedby')) {
             const metaHit = await fetchMetadataTarget(
               d.uri,
               ctx,
               citeActId,
-              RT_P04_PLAN_URI,
+              STEP_2_PLAN_URI,
               pidUri,
               'cite-as-pid',
-              d.type
+              d.type,
+              pidLinkIds.get(`describedby::${d.uri}`) ?? pidLinkIds.get(d.uri)
             );
             if (metaHit) {
               hits.push(metaHit);
@@ -412,12 +469,16 @@ export async function harvestLinkHeaders(ctx: HarvesterContext): Promise<Extract
   const hits: ExtractedRDF[] = [];
   const linkHeader = ctx.initialResponse?.headers.get('link');
 
-  const actId = ctx.tracker.startActivity('HTTP Link Header Inspection', RFC8288_PLAN_URI);
+  const actId = ctx.tracker.startActivity(STEP_2_PLAN_LABEL, STEP_2_PLAN_URI, STEP_2_PLAN_LABEL);
+  if (ctx.lastActivityId) {
+    ctx.tracker.recordInformedBy(actId, ctx.lastActivityId);
+  }
+  ctx.lastActivityId = actId;
   ctx.tracker.recordUsage(actId, ctx.targetUri);
 
   try {
     const parsedLinks = linkHeader ? parseRfc8288LinkHeader(linkHeader, ctx.targetUri) : [];
-    recordParsedWebLinks(parsedLinks, ctx.targetUri, 'link-header', ctx.targetUri, ctx);
+    const headerLinkIds = recordParsedWebLinks(parsedLinks, ctx.targetUri, 'link-header', ctx.targetUri, ctx, actId);
 
     // 1. Check for rel="self" to update conceptual URI
     const selfUri = getSelfConceptualUri(parsedLinks, ctx.targetUri);
@@ -440,10 +501,11 @@ export async function harvestLinkHeaders(ctx: HarvesterContext): Promise<Extract
         link.uri,
         ctx,
         actId,
-        RFC8288_PLAN_URI,
+        STEP_2_PLAN_URI,
         ctx.targetUri,
         'signposting-link-header',
-        link.type
+        link.type,
+        headerLinkIds.get(link.uri)
       );
       if (hit) {
         hits.push(hit);
@@ -487,9 +549,9 @@ export async function harvestLinkHeaders(ctx: HarvesterContext): Promise<Extract
       }
     }
 
-    // 4. RT-P04 cite-as PID fallback when no RDF was resolved yet (or in exhaustive mode)
+    // 4. cite-as PID fallback when no RDF was resolved yet (or in exhaustive mode)
     if ((hits.length === 0 || ctx.all) && citeAsUris.length > 0) {
-      const citeHits = await tryCiteAsFallback(citeAsUris, ctx, actId);
+      const citeHits = await tryCiteAsFallback(citeAsUris, ctx, actId, headerLinkIds);
       hits.push(...citeHits);
     }
   } finally {
